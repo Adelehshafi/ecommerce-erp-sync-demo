@@ -1,0 +1,95 @@
+{
+  "products": [
+    {
+      "code": "rahsepar-12",
+      "title": "کتانی چرم رهسپار ۱۲",
+      "category": "کفش روزمره",
+      "price": 28000000,
+      "cost": 19600000,
+      "colors": [
+        {
+          "code": "WHT",
+          "name": "سفید",
+          "image": "rahsepar-white.jpg",
+          "sizes": [
+            {"size": "41", "on_hand": 4},
+            {"size": "42", "on_hand": 1},
+            {"size": "43", "on_hand": 6},
+            {"size": "44", "on_hand": 2}
+          ]
+        },
+        {
+          "code": "TAN",
+          "name": "عسلی",
+          "image": "rahsepar-tan.jpg",
+          "sizes": [
+            {"size": "41", "on_hand": 2},
+            {"size": "42", "on_hand": 5},
+            {"size": "43", "on_hand": 0, "shown": {"site": 2, "torob": 2}},
+            {"size": "44", "on_hand": 3}
+          ]
+        }
+      ]
+    },
+    {
+      "code": "sahel",
+      "title": "کتانی پارچه‌ای ساحل",
+      "category": "کفش روزمره",
+      "price": 14500000,
+      "cost": 10200000,
+      "colors": [
+        {
+          "code": "NVY",
+          "name": "سرمه‌ای",
+          "image": "sahel-navy.jpg",
+          "sizes": [
+            {"size": "41", "on_hand": 1},
+            {"size": "42", "on_hand": 7},
+            {"size": "43", "on_hand": 3, "shown": {"site": 0, "torob": 0}},
+            {"size": "44", "on_hand": 4}
+          ]
+        }
+      ]
+    },
+    {
+      "code": "alborz",
+      "title": "کفش جیر البرز",
+      "category": "کفش چرم",
+      "price": 36500000,
+      "cost": 25900000,
+      "colors": [
+        {
+          "code": "BRN",
+          "name": "قهوه‌ای",
+          "image": "alborz-brown.jpg",
+          "sizes": [
+            {"size": "41", "on_hand": 0},
+            {"size": "42", "on_hand": 2},
+            {"size": "43", "on_hand": 1},
+            {"size": "44", "on_hand": 5}
+          ]
+        }
+      ]
+    },
+    {
+      "code": "negin",
+      "title": "کفش آکسفورد نگین",
+      "category": "کفش رسمی",
+      "price": 45000000,
+      "cost": 33000000,
+      "colors": [
+        {
+          "code": "OLV",
+          "name": "زیتونی",
+          "image": "negin-olive.jpg",
+          "sizes": [
+            {"size": "41", "on_hand": 3},
+            {"size": "42", "on_hand": 4},
+            {"size": "43", "on_hand": 8, "shown": {"site": 5}},
+            {"size": "44", "on_hand": 1}
+          ]
+        }
+      ]
+    }
+  ]
+}

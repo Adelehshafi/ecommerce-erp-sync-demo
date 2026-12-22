@@ -1,0 +1,366 @@
+{
+    "-> holoo": {
+        "invoiceinfo": [
+            {
+                "Bank": "int",
+                "BankSarfasl": "string",
+                "Discount": "int",
+                "Type": "string",
+                "customererpcode": "string",
+                "date": "string",
+                "detailinfo": [
+                    {
+                        "Comment": "string",
+                        "ProductErpCode": "string",
+                        "few": "int",
+                        "id": "string",
+                        "levy": "int",
+                        "price": "int",
+                        "scot": "int"
+                    }
+                ],
+                "id": "string",
+                "time": "string"
+            }
+        ]
+    },
+    "-> rest": {
+        "external_ref": "string",
+        "issued_at": "string",
+        "items": [
+            {
+                "code": "string",
+                "discount": "int",
+                "quantity": "int",
+                "unit_price": "int"
+            }
+        ],
+        "total": "int"
+    },
+    "-> sepidar": {
+        "Addition": "int",
+        "CurrencyRef": "int",
+        "CustomerRef": "int",
+        "Date": "string",
+        "Description": "string",
+        "Discount": "int",
+        "DiscountOnCustomer": "int",
+        "Duty": "int",
+        "GUID": "string",
+        "Items": [
+            {
+                "Addition": "int",
+                "AggregateAmountDiscountRate": "int",
+                "AggregateAmountPercentDiscount": "int",
+                "AggregateAmountPriceDiscount": "int",
+                "CustomerDiscount": "int",
+                "CustomerDiscountRate": "int",
+                "Discount": "int",
+                "Duty": "int",
+                "Fee": "int",
+                "ItemRef": "int",
+                "Price": "int",
+                "PriceInfoDiscountRate": "int",
+                "PriceInfoPercentDiscount": "int",
+                "PriceInfoPriceDiscount": "int",
+                "Quantity": "int",
+                "RowID": "int",
+                "StockRef": "int",
+                "Tax": "int"
+            }
+        ],
+        "Price": "int",
+        "SaleTypeRef": "int",
+        "Tax": "int"
+    },
+    "-> site": {
+        "update": [
+            {
+                "id": "int",
+                "manage_stock": "bool",
+                "regular_price": "string",
+                "stock_quantity": "int"
+            }
+        ]
+    },
+    "-> torob": {
+        "items": [
+            {
+                "page_unique": "string",
+                "page_url": "string"
+            }
+        ]
+    },
+    "GET /api/dashboard 200": {
+        "status": 200,
+        "body": {
+            "accounting": {
+                "driver": "string",
+                "last_seen_at": "string",
+                "online": "bool"
+            },
+            "messages": [
+                {
+                    "attempts": "int",
+                    "channel": "string",
+                    "id": "int",
+                    "last_error": "null",
+                    "next_attempt_at": "string",
+                    "status": "string",
+                    "subject": "string"
+                }
+            ],
+            "orders": [
+                {
+                    "created_at": "string",
+                    "customer_name": "string",
+                    "erp_invoice": "string",
+                    "number": "string",
+                    "status": "string",
+                    "total": "int"
+                }
+            ],
+            "price_holds": [
+                {
+                    "current_price": "int",
+                    "id": "int",
+                    "proposed_price": "int",
+                    "risk": "string",
+                    "sku": "string"
+                }
+            ],
+            "unmapped_codes": [
+                {
+                    "code": "string",
+                    "seen": "int"
+                }
+            ],
+            "variants": [
+                {
+                    "available": "int",
+                    "channels": {
+                        "site": {
+                            "price": "int",
+                            "state": "string",
+                            "stock": "int",
+                            "synced_at": "string"
+                        },
+                        "torob": {
+                            "price": "int",
+                            "state": "string",
+                            "stock": "int",
+                            "synced_at": "null"
+                        }
+                    },
+                    "color": "string",
+                    "erp_code": "string",
+                    "final_price": "int",
+                    "floor_price": "int",
+                    "held_back": "int",
+                    "image": "string",
+                    "on_hand": "int",
+                    "price": "int",
+                    "reserved": "int",
+                    "size": "string",
+                    "sku": "string",
+                    "title": "string"
+                }
+            ]
+        }
+    },
+    "GET /api/orders/{number}/invoice 200": {
+        "status": 200,
+        "body": {
+            "customer": {
+                "address": "string",
+                "name": "string",
+                "phone": "string"
+            },
+            "erp_invoice": "string",
+            "issued_at": "string",
+            "lines": [
+                {
+                    "discount": "int",
+                    "gross": "int",
+                    "net": "int",
+                    "quantity": "int",
+                    "sku": "string",
+                    "title": "string",
+                    "total": "int",
+                    "unit_price": "int",
+                    "vat": "int"
+                }
+            ],
+            "number": "string",
+            "seller": "string",
+            "status": "string",
+            "tax_number": "string",
+            "total": "int",
+            "totals": {
+                "discount": "int",
+                "gross": "int",
+                "net": "int",
+                "total": "int",
+                "vat": "int"
+            },
+            "vat_percent": "int"
+        }
+    },
+    "POST /api/messages/{id}/retry 202": {
+        "status": 202,
+        "body": {
+            "id": "int",
+            "status": "string"
+        }
+    },
+    "POST /api/mismatches/repair 202": {
+        "status": 202,
+        "body": {
+            "queued": "int"
+        }
+    },
+    "POST /api/orders 200": {
+        "status": 200,
+        "body": {
+            "number": "string",
+            "status": "string",
+            "total": "int"
+        }
+    },
+    "POST /api/orders 201": {
+        "status": 201,
+        "body": {
+            "number": "string",
+            "status": "string",
+            "total": "int"
+        }
+    },
+    "POST /api/orders IDEMPOTENCY_KEY_REUSED": {
+        "status": 422,
+        "body": {
+            "code": "string",
+            "message": "string"
+        }
+    },
+    "POST /api/orders OUT_OF_STOCK": {
+        "status": 409,
+        "body": {
+            "available": "int",
+            "code": "string",
+            "message": "string",
+            "other_sizes": [
+                "string"
+            ],
+            "sku": "string"
+        }
+    },
+    "POST /api/orders TOTAL_CHANGED": {
+        "status": 409,
+        "body": {
+            "code": "string",
+            "current_total": "int",
+            "message": "string"
+        }
+    },
+    "POST /api/orders/{number}/cancel 200": {
+        "status": 200,
+        "body": {
+            "number": "string",
+            "status": "string",
+            "total": "int"
+        }
+    },
+    "POST /api/price-holds/{id}/decision 200": {
+        "status": 200,
+        "body": {
+            "hold_id": "int",
+            "status": "string"
+        }
+    },
+    "POST /api/webhooks/accounting 200": {
+        "status": 200,
+        "body": {
+            "held": [],
+            "outcome": "string",
+            "unmapped": []
+        }
+    },
+    "POST /api/webhooks/accounting 202": {
+        "status": 202,
+        "body": {
+            "held": [],
+            "outcome": "string",
+            "unmapped": [
+                "string"
+            ]
+        }
+    },
+    "POST /api/webhooks/accounting 401": {
+        "status": 401,
+        "body": {
+            "code": "string",
+            "message": "string"
+        }
+    },
+    "POST /api/webhooks/accounting heartbeat": {
+        "status": 200,
+        "body": {
+            "outcome": "string"
+        }
+    },
+    "POST /torob_api/v3/products 200": {
+        "status": 200,
+        "body": {
+            "api_version": "string",
+            "current_page": "int",
+            "max_pages": "int",
+            "next_cursor": "null",
+            "products": [
+                {
+                    "availability": "bool",
+                    "category_name": "string",
+                    "current_price": "int",
+                    "date_added": "string",
+                    "date_updated": "string",
+                    "image_links": [
+                        "string"
+                    ],
+                    "page_unique": "string",
+                    "page_url": "string",
+                    "product_group_id": "string",
+                    "spec": {
+                        "رنگ": "string",
+                        "سایز": "string"
+                    },
+                    "title": "string"
+                }
+            ],
+            "total": "int"
+        }
+    },
+    "POST /torob_api/v3/products 400": {
+        "status": 400,
+        "body": {
+            "error": "string"
+        }
+    },
+    "PUT /api/variants/{sku}/price 202": {
+        "status": 202,
+        "body": {
+            "final_price": "int",
+            "price": "int",
+            "sku": "string"
+        }
+    },
+    "PUT /api/variants/{sku}/price PRICE_HELD": {
+        "status": 422,
+        "body": {
+            "code": "string",
+            "current_price": "int",
+            "hold_id": "int",
+            "message": "string",
+            "proposed_price": "int",
+            "risk": "string"
+        }
+    }
+}

@@ -1,0 +1,421 @@
+@import "tailwindcss" source(none);
+@source "./";
+
+@font-face {
+  font-family: "Vazirmatn";
+  src: url("./fonts/Vazirmatn.woff2") format("woff2");
+  font-weight: 100 900;
+  font-display: swap;
+}
+
+/* A stockroom at night: petrol walls, cardboard boxes. The boxes are the only warm thing here;
+   every other colour is a status. */
+:root {
+  color-scheme: dark;
+  --floor: #0e2128;
+  --sheet: #142d36;
+  --raised: #1b3944;
+  --line: #2b4d59;
+  --ink: #eff6f6;
+  --muted: #a3bec5;
+  --ok: #67d6a4;
+  --low: #f4c653;
+  --out: #ff9683;
+  --wait: #84c8ff;
+  --beam: #3f6573;
+  --empty: #20414d;
+  --console-height: min(26rem, 56dvh);
+}
+
+:root[data-theme="light"] {
+  color-scheme: light;
+  --floor: #e2ebeb;
+  --sheet: #ffffff;
+  --raised: #eef4f4;
+  --line: #c5d5d7;
+  --ink: #0f242b;
+  --muted: #4a646c;
+  --ok: #0a7046;
+  --low: #7d5200;
+  --out: #b02c18;
+  --wait: #14599a;
+  --beam: #8ea8af;
+  --empty: #dbe6e7;
+}
+
+@theme inline {
+  --font-sans: "Vazirmatn", Tahoma, sans-serif;
+  --font-mono: ui-monospace, "Cascadia Mono", Consolas, monospace;
+  --color-floor: var(--floor);
+  --color-sheet: var(--sheet);
+  --color-raised: var(--raised);
+  --color-line: var(--line);
+  --color-ink: var(--ink);
+  --color-muted: var(--muted);
+  --color-ok: var(--ok);
+  --color-low: var(--low);
+  --color-out: var(--out);
+  --color-wait: var(--wait);
+  --radius-label: 3px;
+  --radius-sheet: 6px;
+  --ease-settle: cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+    -webkit-text-size-adjust: 100%;
+  }
+  body {
+    background: var(--floor);
+    color: var(--ink);
+    font-family: var(--font-sans);
+    font-size: 0.9375rem;
+    line-height: 1.8;
+  }
+  /* The open console covers the lower part of the window; the page scrolls above it. */
+  body:has(.console) {
+    padding-bottom: var(--console-height);
+  }
+  html:has(dialog:modal) {
+    overflow: hidden;
+  }
+  button:not(:disabled),
+  summary,
+  select {
+    cursor: pointer;
+  }
+  button,
+  a {
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
+  }
+  :focus-visible {
+    outline: 2px solid var(--ink);
+    outline-offset: 2px;
+  }
+  dialog::backdrop {
+    background: rgb(5 16 20 / 0.7);
+  }
+  summary::-webkit-details-marker {
+    display: none;
+  }
+}
+
+/* --- The board: shop, queue, site and Torob ---------------------------------------- */
+
+.board {
+  display: grid;
+  /* A sold box slides out of view here, also when the shelf touches the edge of a tablet. */
+  overflow-x: clip;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  grid-template-areas:
+    "shop shop"
+    "to-shop to-shop"
+    "hub hub"
+    "to-site to-torob"
+    "site torob";
+}
+
+.pipe {
+  --lane: 0;
+  position: relative;
+  container-type: size;
+  height: 5rem;
+}
+
+.pipe::before {
+  content: "";
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: calc(50% - 1px);
+  border-inline-start: 2px dashed var(--beam);
+}
+
+.pipe[data-broken="true"]::before {
+  border-color: var(--out);
+  opacity: 0.55;
+}
+
+.flight {
+  position: absolute;
+  top: -0.8rem;
+  left: 50%;
+  z-index: 10;
+  translate: calc(-50% + var(--lane) * 3.4rem) 0;
+  animation: fall 0.65s cubic-bezier(0.5, 0.1, 0.4, 1) both;
+}
+
+.flight[data-back="true"] {
+  animation-direction: reverse;
+}
+
+@keyframes fall {
+  0% { transform: translateY(0) scale(0.8); opacity: 0; }
+  18%, 82% { transform-origin: center; opacity: 1; }
+  100% { transform: translateY(calc(100cqh)) scale(0.8); opacity: 0; }
+}
+
+@media (min-width: 64rem) {
+  .board {
+    grid-template-columns: minmax(0, 1.2fr) 8rem minmax(0, 0.72fr) 8rem minmax(0, 1.05fr);
+    grid-template-areas:
+      "shop to-shop hub to-site site"
+      "shop to-shop hub to-torob torob";
+  }
+
+  .pipe {
+    height: auto;
+  }
+
+  .pipe::before {
+    inset-block: calc(50% - 1px) auto;
+    inset-inline: 0;
+    border-inline-start: 0;
+    border-top: 2px dashed var(--beam);
+  }
+
+  .flight {
+    top: calc(50% + var(--lane) * 2rem);
+    left: auto;
+    right: 0;
+    translate: 50% -50%;
+    animation-name: cross;
+  }
+}
+
+@keyframes cross {
+  0% { transform: translateX(0) scale(0.8); opacity: 0; }
+  18%, 82% { opacity: 1; }
+  100% { transform: translateX(-100cqw) scale(0.8); opacity: 0; }
+}
+
+/* --- Shoe boxes on a rack ------------------------------------------------------------ */
+
+.rack {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 0 clamp(4px, 1.4cqw, 10px);
+  padding: 0 clamp(6px, 2cqw, 14px);
+  border-bottom: 7px solid var(--beam);
+  border-radius: 0 0 2px 2px;
+}
+
+/* A phone shows the second shelf only when there is something on it. */
+@media (max-width: 39.99rem) {
+  .rack[data-spare="true"] {
+    display: none;
+  }
+}
+
+.shoebox {
+  position: relative;
+  aspect-ratio: 1.55;
+  margin-top: 10px;
+  background: var(--empty);
+  border-radius: 2px 2px 0 0;
+}
+
+.shoebox > div {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding-top: 18%;
+  border-radius: 2px;
+  background: linear-gradient(#d9a870 0 21%, #8d6136 21% 24%, #c48f58 24%);
+  box-shadow: inset 0 -3px 0 rgb(94 60 28 / 0.35);
+  transition: transform 0.5s var(--ease-settle), opacity 0.35s ease-out;
+}
+
+/* A sold pair slides off the shelf; a returned one comes down onto it. */
+.shoebox[data-full="false"] > div {
+  opacity: 0;
+  transform: translate(-46%, -30%) rotate(-7deg);
+}
+
+.shoebox b {
+  display: flex;
+  align-items: center;
+  gap: 0.4em;
+  min-width: 62%;
+  justify-content: center;
+  padding: 0 0.4em;
+  background: #f8f3e9;
+  color: #2a1f13;
+  font-size: clamp(0.7rem, 3.4cqw, 1rem);
+  font-weight: 800;
+  line-height: 1.65;
+  border-radius: 1px;
+}
+
+.shoebox b i {
+  width: 0.62em;
+  height: 0.62em;
+  border: 1px solid rgb(42 31 19 / 0.45);
+  border-radius: 1px;
+}
+
+.shoebox[data-reserved="true"] b {
+  background: #14599a;
+  color: #fff;
+}
+
+/* --- Rolling digits ------------------------------------------------------------------- */
+
+.digit {
+  position: relative;
+  display: inline-block;
+  height: 1.4em;
+  overflow: hidden;
+  line-height: 1.4;
+}
+
+.digit > span {
+  position: absolute;
+  inset: 0 -0.2em auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  transition: transform 0.5s var(--ease-settle);
+}
+
+/* --- Stock table: a real table on wide screens, stacked rows on a phone ------------------ */
+
+.stock-table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.stock-table tbody {
+  border-top: 1px solid var(--line);
+}
+
+@media (max-width: 63.99rem) {
+  .stock-table,
+  .stock-table tbody,
+  .stock-table th {
+    display: block;
+  }
+  .stock-table thead {
+    display: none;
+  }
+  .stock-table tr {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 0.35rem 0.75rem;
+    padding: 0.7rem 1rem;
+  }
+  .stock-table tr + tr {
+    border-top: 1px solid color-mix(in srgb, var(--line) 55%, transparent);
+  }
+  .stock-table th[scope="rowgroup"] {
+    grid-column: 1 / -1;
+  }
+  .stock-table td::before {
+    content: attr(data-label);
+    margin-inline-end: 0.4rem;
+    color: var(--muted);
+    font-size: 0.8125rem;
+  }
+  .stock-table td[data-label=""]::before {
+    content: none;
+  }
+}
+
+.console {
+  height: var(--console-height);
+}
+
+@media (max-width: 47.99rem) {
+  :root {
+    --console-height: 62dvh;
+  }
+}
+
+/* --- Motion and paper ----------------------------------------------------------------- */
+
+@keyframes rise {
+  from { transform: translateY(1.5rem); opacity: 0; }
+}
+
+@utility rise {
+  animation: rise 0.28s var(--ease-settle);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+  /* A label that cannot travel waits in the middle instead. */
+  .flight {
+    animation: none;
+    top: 50%;
+  }
+}
+
+.paper {
+  color: #14181a;
+  background: #fff;
+  font-size: 0.8125rem;
+  line-height: 1.7;
+}
+
+.paper table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.paper th,
+.paper td {
+  border: 1px solid #9aa4a8;
+  padding: 0.3rem 0.45rem;
+}
+
+.paper th {
+  background: #eef1f2;
+  font-weight: 700;
+}
+
+@media print {
+  @page {
+    size: A4;
+    margin: 12mm;
+  }
+  html,
+  body {
+    background: #fff;
+  }
+  body:has(.paper) > *,
+  .no-print {
+    display: none !important;
+  }
+  body:has(.paper) > dialog:has(.paper) {
+    display: block !important;
+    position: static;
+    width: auto;
+    max-width: none;
+    max-height: none;
+    margin: 0;
+    border: 0;
+    overflow: visible;
+    background: #fff;
+  }
+  .paper {
+    width: 100% !important;
+    max-width: none !important;
+    padding: 0 !important;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+}
+
+/* The part of the price ladder below the agreed margin. */
+.ladder-loss {
+  background: repeating-linear-gradient(135deg, color-mix(in srgb, var(--out) 32%, transparent) 0 2px, transparent 2px 6px);
+}
