@@ -1,14 +1,14 @@
-import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
-import { ArrowDownLeft, ArrowUpRight, ChevronDown, Play, SquareTerminal, X } from "lucide-react";
+import { useEffect, useRef, useState, type KeyboardEvent } from "react";
+import { ArrowDownLeft, ArrowUpRight, ChevronDown, Code2, Play, SquareTerminal, X } from "lucide-react";
 import { clockWithSeconds, fa } from "../lib/format";
-import { excerpt, samples } from "../lib/samples";
+import { samples } from "../lib/samples";
 import { shop, useShop } from "../shop";
 import type { Exchange, Party } from "../sim/runtime";
 import { scenarios, type Outcome, type Scenario } from "../sim/scenarios";
-import { Button, Choice, cn, inputStyle, statusTone, stockTone, tabPanel, Tabs, toneText } from "./ui";
+import { Block, Button, Choice, cn, inputStyle, statusTone, stockTone, tabPanel, Tabs, toneText } from "./ui";
 
 const TITLE = "کنسول شبیه‌ساز وب‌سرویس، صف و لاگ خطاها";
-type Tab = "scenarios" | "log" | "code";
+type Tab = "scenarios" | "log";
 
 interface Run {
   id: string;
@@ -29,7 +29,13 @@ function Status({ code }: { code: number }) {
   );
 }
 
-export function Console({ selected, onSelect }: { selected: string; onSelect: (sku: string) => void }) {
+interface ConsoleProps {
+  selected: string;
+  onSelect: (sku: string) => void;
+  onShowCode: (sample: string) => void;
+}
+
+export function Console({ selected, onSelect, onShowCode }: ConsoleProps) {
   const [isOpen, setOpen] = useState(false);
   const [tab, setTab] = useState<Tab>("scenarios");
   const [run, setRun] = useState<Run | null>(null);
@@ -66,15 +72,14 @@ export function Console({ selected, onSelect }: { selected: string; onSelect: (s
           value={tab}
           onChange={setTab}
           className="min-w-0 flex-1"
-          tabs={[{ id: "scenarios", label: "سناریوهای خطا" }, { id: "log", label: "لاگ زنده" }, { id: "code", label: "کد قبل و بعد" }]}
+          tabs={[{ id: "scenarios", label: "سناریوهای خطا" }, { id: "log", label: "لاگ زنده" }]}
         />
         <Places sku={selected} />
         <Button look="quiet" small autoFocus onClick={() => setOpen(false)} aria-label="بستن کنسول" className="px-2"><X size={18} aria-hidden /></Button>
       </div>
       <div {...tabPanel(tab)} className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
-        {tab === "scenarios" && <Scenarios run={run} onStart={(scenario) => void start(scenario)} />}
+        {tab === "scenarios" && <Scenarios run={run} onStart={(scenario) => void start(scenario)} onShowCode={(sample) => { setOpen(false); onShowCode(sample); }} />}
         {tab === "log" && <Log />}
-        {tab === "code" && <Code />}
       </div>
     </section>
   );
@@ -96,9 +101,10 @@ function Places({ sku }: { sku: string }) {
   );
 }
 
-function Scenarios({ run, onStart }: { run: Run | null; onStart: (scenario: Scenario) => void }) {
+function Scenarios({ run, onStart, onShowCode }: { run: Run | null; onStart: (scenario: Scenario) => void; onShowCode: (sample: string) => void }) {
   const [id, setId] = useState(run?.id ?? scenarios[0].id);
   const scenario = scenarios.find((one) => one.id === id)!;
+  const sample = samples.find((one) => one.scenario === id);
   const mine = run?.id === id ? run : null;
   const isBusy = run?.state === "running";
   const end = useRef<HTMLDivElement>(null);
@@ -145,6 +151,7 @@ function Scenarios({ run, onStart }: { run: Run | null; onStart: (scenario: Scen
             <div className="rounded-label bg-ok/10 p-3"><dt className="font-bold text-ok">با این سامانه</dt><dd className="leading-7">{mine.outcome.here}</dd></div>
           </dl>
         )}
+        {mine?.outcome && sample && <Button small className="mt-3" onClick={() => onShowCode(sample.id)}><Code2 size={16} aria-hidden />کد لاراول این خطا، قبل و بعد</Button>}
         <div ref={end} />
       </div>
     </div>
@@ -196,45 +203,6 @@ function Details({ request, response }: Exchange) {
     <div className="grid gap-3 bg-raised px-3 py-3 sm:px-4 md:grid-cols-2">
       <Block title="درخواست">{[`${request.method} ${request.path}`, headers, json(request.body)].filter(Boolean).join("\n\n")}</Block>
       <Block title="پاسخ">{json(response.body) || "پاسخی نرسید."}</Block>
-    </div>
-  );
-}
-
-function Block({ title, children }: { title: ReactNode; children: ReactNode }) {
-  return (
-    <figure className="min-w-0">
-      <figcaption className="mb-1 text-[0.8125rem] font-semibold">{title}</figcaption>
-      <pre dir="ltr" tabIndex={0} className="overflow-x-auto rounded-label bg-floor p-3 text-start font-mono text-xs leading-5">{children}</pre>
-    </figure>
-  );
-}
-
-const php = import.meta.glob<string>(
-  ["../../../backend/tests/Legacy/*.php", "../../../backend/app/Services/{StockService,Outbox,ErpInbox}.php", "../../../backend/app/Support/InvoiceMath.php"],
-  { query: "?raw", import: "default", eager: true },
-);
-
-/** Comments step back and PHP's own words stand out. That is enough to read ten lines. */
-function Php({ code }: { code: string }) {
-  return code.split(/(\/\/.*|\b(?:public|private|static|function|return|if|foreach|try|catch|throw|new|as|use|fn)\b)/).map((part, index) => (
-    index % 2 === 0 ? part : <span key={index} className={part.startsWith("//") ? "text-muted" : "font-bold"}>{part}</span>
-  ));
-}
-
-function Code() {
-  const [id, setId] = useState(samples[0].id);
-  const sample = samples.find((one) => one.id === id)!;
-  const cut = ({ file, method }: { file: string; method: string }): string => excerpt(php[`../../../backend/${file}`], method);
-
-  return (
-    <div className="space-y-3 p-3 sm:p-4">
-      <Choice label="نمونه کد" value={id} onChange={setId} options={samples.map((one) => ({ value: one.id, label: one.title }))} className="w-fit" />
-      <p className="max-w-[80ch] leading-7">{sample.lesson}</p>
-      <div className="grid gap-3 lg:grid-cols-2">
-        <Block title={<span className="text-out">کد معمول</span>}><Php code={cut(sample.before)} /></Block>
-        <Block title={<span className="text-ok">کد این پروژه</span>}><Php code={cut(sample.after)} /></Block>
-      </div>
-      <p className="text-[0.8125rem] leading-6 text-muted">آزمونی که این تفاوت را ثابت می‌کند: <bdi dir="ltr" className="font-mono text-xs break-all">{sample.proof}</bdi></p>
     </div>
   );
 }

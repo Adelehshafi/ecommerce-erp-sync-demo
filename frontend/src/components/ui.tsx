@@ -190,3 +190,13 @@ export function Field({ label, error, children }: { label: string; error?: strin
 }
 
 export const inputStyle = "min-h-11 w-full rounded-label border border-line bg-floor px-3 text-base sm:text-sm";
+
+/** Something written by or for a machine, so it runs from left to right. */
+export function Block({ title, children }: { title: ReactNode; children: ReactNode }) {
+  return (
+    <figure className="min-w-0">
+      <figcaption className="mb-1 text-[0.8125rem] font-semibold">{title}</figcaption>
+      <pre dir="ltr" tabIndex={0} className="overflow-x-auto rounded-label bg-floor p-3 text-start font-mono text-xs leading-5">{children}</pre>
+    </figure>
+  );
+}

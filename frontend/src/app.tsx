@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Code2, Moon, Sun } from "lucide-react";
 import { Board } from "./components/board";
+import { Code, REPOSITORY } from "./components/code";
 import { Console } from "./components/console";
 import { Inventory } from "./components/inventory";
 import { TaxNumberDialog } from "./components/invoice";
@@ -10,18 +11,29 @@ import { Queue } from "./components/queue";
 import { Button, tabPanel, Tabs } from "./components/ui";
 import { shop, useShop } from "./shop";
 
-const REPOSITORY = "https://github.com/Adelehshafi/ecommerce-erp-sync-demo";
-type Tab = "stock" | "price" | "orders" | "queue";
+type Tab = "stock" | "price" | "orders" | "queue" | "code";
 
 export function App() {
   const [sku, setSku] = useState("RAHSEPAR-WHT-42");
   const [tab, setTab] = useState<Tab>("stock");
+  const [sample, setSample] = useState("race");
   const [taxNumber, setTaxNumber] = useState(() => /^#invoice=([0-9A-Z]{22})$/.exec(location.hash)?.[1] ?? null);
   const { dashboard } = useShop();
   const attention = new Set(dashboard.price_holds.map((hold) => `${hold.current_price}:${hold.proposed_price}`)).size + dashboard.unmapped_codes.length
     + dashboard.messages.filter((message) => message.status === "dead").length;
 
   useEffect(() => shop.start(), []);
+
+  const showCode = (id: string): void => {
+    setSample(id);
+    setTab("code");
+    // After the console is gone and the code is on the page.
+    requestAnimationFrame(() => {
+      const button = document.getElementById("tab-code");
+      button?.focus({ preventScroll: true });
+      button?.scrollIntoView();
+    });
+  };
 
   return (
     <>
@@ -52,6 +64,7 @@ export function App() {
               tabs={[
                 { id: "stock", label: "موجودی" }, { id: "price", label: "قیمت و ترب" },
                 { id: "orders", label: "سفارش و فاکتور" }, { id: "queue", label: "صف و خطاها", count: attention },
+                { id: "code", label: "کد قبل و بعد" },
               ]}
             />
             <div {...tabPanel(tab)}>
@@ -59,6 +72,7 @@ export function App() {
               {tab === "price" && <Pricing selected={sku} onSelect={setSku} />}
               {tab === "orders" && <Orders selected={sku} />}
               {tab === "queue" && <Queue />}
+              {tab === "code" && <Code sample={sample} onSample={setSample} />}
             </div>
           </div>
         </main>
@@ -71,7 +85,7 @@ export function App() {
         </footer>
       </div>
 
-      <Console selected={sku} onSelect={setSku} />
+      <Console selected={sku} onSelect={setSku} onShowCode={showCode} />
       {taxNumber && <TaxNumberDialog value={taxNumber} onClose={() => { setTaxNumber(null); history.replaceState(null, "", location.pathname); }} />}
     </>
   );

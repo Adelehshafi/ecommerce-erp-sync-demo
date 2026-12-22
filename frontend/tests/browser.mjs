@@ -26,7 +26,7 @@ async function visit({ hash = "", ...options } = {}) {
 
 const tab = (page, name) => page.getByRole("tab", { name }).click();
 const openConsole = (page) => page.getByRole("button", { name: "کنسول شبیه‌ساز وب‌سرویس، صف و لاگ خطاها" }).click();
-const tabs = ["موجودی", "قیمت و ترب", "سفارش و فاکتور", "صف و خطاها"];
+const tabs = ["موجودی", "قیمت و ترب", "سفارش و فاکتور", "صف و خطاها", "کد قبل و بعد"];
 
 /** Text whose contrast with what is really behind it is below WCAG AA. */
 const lowContrast = () => {
@@ -77,7 +77,7 @@ const checks = {
         assert.ok(extra <= 0, `${name} is ${extra}px too wide at ${width}px`);
       }
       await openConsole(page);
-      for (const name of ["لاگ زنده", "کد قبل و بعد", "سناریوهای خطا"]) {
+      for (const name of ["لاگ زنده", "سناریوهای خطا"]) {
         await tab(page, name);
         const wide = await page.locator(".console [role=tabpanel]").evaluate((panel) => panel.scrollWidth - panel.clientWidth);
         assert.ok(wide <= 0, `${name} is ${wide}px too wide at ${width}px`);
@@ -108,6 +108,12 @@ const checks = {
       await page.getByRole("button", { name: "اجرا کن" }).click();
       await page.getByRole("button", { name: "دوباره اجرا کن" }).waitFor({ timeout: 45_000 });
       assert.ok(await page.getByText("با این سامانه").isVisible(), id);
+    }
+    if (ids.includes("outage")) {
+      await page.getByRole("button", { name: "کد لاراول این خطا، قبل و بعد" }).click();
+      assert.equal(await page.getByRole("tab", { name: "کد قبل و بعد" }).getAttribute("aria-selected"), "true");
+      assert.ok(await page.getByRole("radio", { name: "قطعی مغازه" }).isChecked());
+      assert.match(await page.getByRole("tabpanel").innerText(), /Http::timeout\(5\)[\s\S]+retryLater/);
     }
     if (ids.includes("price")) {
       await page.keyboard.press("Escape");
@@ -174,7 +180,7 @@ const checks = {
         assert.deepEqual(await page.evaluate(lowContrast), [], `${theme}, ${name}`);
       }
       await openConsole(page);
-      for (const name of ["سناریوهای خطا", "لاگ زنده", "کد قبل و بعد"]) {
+      for (const name of ["سناریوهای خطا", "لاگ زنده"]) {
         await tab(page, name);
         assert.deepEqual(await page.evaluate(lowContrast), [], `${theme}, ${name}`);
       }

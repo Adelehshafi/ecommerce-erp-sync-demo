@@ -1,6 +1,6 @@
-/** The "before" and "after" code of the console. Both come from the real files of backend/. */
+/** The "before" and "after" code on the page. Both come from the real files of backend/. */
 
-interface Source {
+export interface Source {
   file: string;
   method: string;
 }
@@ -8,6 +8,8 @@ interface Source {
 export interface CodeSample {
   id: string;
   title: string;
+  /** The scenario of the console that shows the same mistake. */
+  scenario?: string;
   lesson: string;
   before: Source;
   after: Source;
@@ -19,7 +21,8 @@ export const samples: CodeSample[] = [
   {
     id: "race",
     title: "فروش آخرین جفت",
-    lesson: "کد معمول موجودی را می‌خواند، کمی صبر می‌کند و بعد عددِ به‌یادمانده را می‌نویسد. مشتری دوم در همان فاصله همان عدد را دیده است. در کد تازه، بررسی و کم کردن یک دستورِ پایگاه داده است و نفر دوم رد می‌شود.",
+    scenario: "race",
+    lesson: "کد معمول موجودی را می‌خواند، کمی صبر می‌کند و بعد عددِ به‌یادمانده را می‌نویسد. مشتری دوم در همان فاصله همان عدد را دیده است. در کد تازه، بررسی و کم کردن یک دستورِ پایگاه داده است، ردیف مثل lockForUpdate تا پایان تراکنش قفل می‌ماند و نفر دوم رد می‌شود.",
     before: { file: "tests/Legacy/LegacyCheckout.php", method: "buy" },
     after: { file: "app/Services/StockService.php", method: "reserve" },
     proof: "test_the_last_pair_is_sold_once",
@@ -27,6 +30,7 @@ export const samples: CodeSample[] = [
   {
     id: "queue",
     title: "قطعی مغازه",
+    scenario: "outage",
     lesson: "کد معمول یک بار تلاش می‌کند و خطا را فقط در لاگ می‌نویسد. در کد تازه پیام می‌ماند: ۲، ۵ و بعد هر ۱۵ دقیقه دوباره می‌رود و فقط پس از ۴۸ ساعت ناکامی کنار گذاشته می‌شود تا یک نفر ببیندش.",
     before: { file: "tests/Legacy/LegacyInvoiceCall.php", method: "send" },
     after: { file: "app/Services/Outbox.php", method: "retryLater" },
@@ -35,6 +39,7 @@ export const samples: CodeSample[] = [
   {
     id: "webhook",
     title: "رویداد تکراری",
+    scenario: "duplicate",
     lesson: "کد معمول با هر تکرار یک بار دیگر از موجودی کم می‌کند. در کد تازه شناسهٔ رویداد پیش از هر کاری ثبت می‌شود و ستون یکتا جلوی بار دوم را می‌گیرد، حتی اگر دو درخواست هم‌زمان برسند.",
     before: { file: "tests/Legacy/LegacyWebhook.php", method: "receive" },
     after: { file: "app/Services/ErpInbox.php", method: "receive" },
