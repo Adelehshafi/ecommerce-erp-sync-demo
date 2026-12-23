@@ -21,7 +21,7 @@ final class ChannelUnavailable extends RuntimeException
         try {
             $response = $send();
         } catch (ConnectionException $e) {
-            throw new self('پاسخی نرسید: '.$e->getMessage(), previous: $e);
+            throw new self(__('No response: :error', ['error' => $e->getMessage()]), previous: $e);
         }
 
         if ($response->serverError() || in_array($response->status(), [401, 403, 408, 425, 429], true)) {

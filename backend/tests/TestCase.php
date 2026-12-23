@@ -50,9 +50,9 @@ abstract class TestCase extends BaseTestCase
     {
         static $id = 0;
         $id++;
-        $product = Product::query()->firstOrCreate(['code' => 'rahsepar-12'], ['title' => 'کتانی رهسپار ۱۲', 'category' => 'کفش پیاده‌روی']);
+        $product = Product::query()->firstOrCreate(['code' => 'rahsepar-12'], ['title' => 'Rahsepar 12 Leather Sneakers', 'category' => 'Casual shoes']);
         $variant = $product->variants()->create([
-            'sku' => "SKU-{$id}", 'erp_code' => (string) (1000 + $id), 'color' => 'سفید', 'size' => '42', 'image' => 'white.jpg',
+            'sku' => "SKU-{$id}", 'erp_code' => (string) (1000 + $id), 'color' => 'White', 'size' => '42', 'image' => 'white.jpg',
             'price' => 28_000_000, 'cost' => 19_600_000, 'on_hand' => 5, ...$attributes,
         ])->refresh();
 
@@ -94,7 +94,7 @@ abstract class TestCase extends BaseTestCase
 
         return $this->postJson('/api/orders', [
             'items' => array_map(fn (string $sku, int $quantity): array => ['sku' => $sku, 'quantity' => $quantity], array_keys($basket), $basket),
-            'customer' => ['name' => 'سارا احمدی', 'phone' => '۰۹۱۲۰۰۰۰۰۰۰', 'address' => 'تهران'],
+            'customer' => ['name' => 'Sara Ahmadi', 'phone' => '۰۹۱۲۰۰۰۰۰۰۰', 'address' => 'Tehran'],
             'expected_total' => $variants->sum(fn (Variant $variant): int => $variant->finalPrice() * $basket[$variant->sku]), ...$data,
         ], ['Idempotency-Key' => $key ?? Str::random(20)]);
     }

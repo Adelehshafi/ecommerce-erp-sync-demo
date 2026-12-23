@@ -24,7 +24,7 @@ final class ApiException extends RuntimeException
 
     public static function outOfStock(Variant $variant): self
     {
-        return new self('OUT_OF_STOCK', "«{$variant->title()}» چند لحظه پیش تمام شد.", 409, [
+        return new self('OUT_OF_STOCK', __(':item, sold out a moment ago.', ['item' => $variant->title()]), 409, [
             'sku' => $variant->sku,
             'available' => $variant->refresh()->available(),
             'other_sizes' => $variant->otherSizes(),
@@ -33,12 +33,12 @@ final class ApiException extends RuntimeException
 
     public static function totalChanged(int $total): self
     {
-        return new self('TOTAL_CHANGED', 'قیمت عوض شده است. لطفاً مبلغ جدید را ببینید و دوباره تأیید کنید.', 409, ['current_total' => $total]);
+        return new self('TOTAL_CHANGED', __('The price has changed. Please review the new total and confirm again.'), 409, ['current_total' => $total]);
     }
 
     public static function idempotencyMismatch(): self
     {
-        return new self('IDEMPOTENCY_KEY_REUSED', 'این شناسه قبلاً برای سفارش دیگری استفاده شده است.', 422);
+        return new self('IDEMPOTENCY_KEY_REUSED', __('This key has already been used for another order.'), 422);
     }
 
     public static function priceHeld(PriceHold $hold): self
@@ -53,17 +53,17 @@ final class ApiException extends RuntimeException
 
     public static function alreadyInvoiced(): self
     {
-        return new self('ALREADY_INVOICED', 'فاکتور این سفارش صادر شده است. باید در نرم‌افزار حسابداری «برگشت از فروش» ثبت شود.', 409);
+        return new self('ALREADY_INVOICED', __('This order has already been invoiced. Record a sales return in the accounting software instead.'), 409);
     }
 
     public static function invoiceInProgress(): self
     {
-        return new self('INVOICE_IN_PROGRESS', 'فاکتور این سفارش همین الان در حال ثبت است. چند ثانیهٔ دیگر دوباره امتحان کنید.', 409);
+        return new self('INVOICE_IN_PROGRESS', __('This order is being invoiced right now. Please try again in a few seconds.'), 409);
     }
 
     public static function alreadyDecided(): self
     {
-        return new self('ALREADY_DECIDED', 'دربارهٔ این قیمت قبلاً تصمیم گرفته شده است.', 409);
+        return new self('ALREADY_DECIDED', __('This price has already been approved or rejected.'), 409);
     }
 
     public function render(): JsonResponse

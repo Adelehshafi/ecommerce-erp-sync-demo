@@ -1,5 +1,6 @@
 import { excerpt, samples, type Source } from "../lib/samples";
 import { Block, Choice } from "./ui";
+import { T } from "../lib/lang";
 
 export const REPOSITORY = "https://github.com/Adelehshafi/ecommerce-erp-sync-demo";
 
@@ -35,13 +36,13 @@ export function Code({ sample: id, onSample }: { sample: string; onSample: (id: 
 
   return (
     <div className="space-y-4 p-4">
-      <Choice label="نمونه کد" value={id} onChange={onSample} options={samples.map((one) => ({ value: one.id, label: one.title }))} className="w-fit" />
+      <Choice label={T("Code sample", "نمونه کد")} value={id} onChange={onSample} options={samples.map((one) => ({ value: one.id, label: one.title }))} className="w-fit" />
       <p className="max-w-[80ch] leading-7">{sample.lesson}</p>
       <div className="grid gap-4 lg:grid-cols-2">
-        <File look="text-out" title="کد معمول" {...sample.before} />
-        <File look="text-ok" title="کد این پروژه" {...sample.after} />
+        <File look="text-out" title={T("The usual code", "کد معمول")} {...sample.before} />
+        <File look="text-ok" title={T("This project’s code", "کد این پروژه")} {...sample.after} />
       </div>
-      <p className="text-[0.8125rem] leading-6 text-muted">آزمونی که این تفاوت را ثابت می‌کند: <bdi dir="ltr" className="font-mono text-xs break-all">{sample.proof}</bdi></p>
+      <p className="text-[0.8125rem] leading-6 text-muted">{T("The test that proves the difference:", "آزمونی که این تفاوت را ثابت می‌کند:")} <bdi dir="ltr" className="font-mono text-xs break-all">{sample.proof}</bdi></p>
     </div>
   );
 }

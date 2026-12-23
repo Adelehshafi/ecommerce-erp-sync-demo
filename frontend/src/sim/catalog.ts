@@ -5,6 +5,7 @@ import { withVat } from "./money";
 import type { Shop } from "./shop";
 import type { HttpRequest, OrderSummary } from "./types";
 import type { World } from "./world";
+import { T } from "../lib/lang";
 
 /** Lowest price of other shops, in Rial. Invented: Torob's API does not hand out competitor prices. */
 export const COMPETITORS: Record<string, number> = {
@@ -37,7 +38,7 @@ export function stockShelves(shop: Shop, world: World, now: number): void {
         shop.variants.push({
           id: row, sku, siteId: `${index + 101}:${row + 5000}`,
           codes: { holoo: drivers.holoo.code(row), sepidar: drivers.sepidar.code(row), rest: drivers.rest.code(row) },
-          productCode: product.code, title: product.title, category: product.category, color: color.name, size, image: color.image,
+          productCode: product.code, title: T(product.title, product.title_fa), category: T(product.category, product.category_fa), color: T(color.name, color.name_fa), size, image: color.image,
           price: product.price, cost: product.cost, onHand, reserved: 0,
           stockSequence: 0, countSequence: 0, priceSequence: 0, createdAt, updatedAt: createdAt,
           listings: { site: listing(shown?.site), torob: listing(shown?.torob) },
@@ -51,12 +52,12 @@ export function stockShelves(shop: Shop, world: World, now: number): void {
 const PAST_ORDERS = [
   {
     minutesAgo: 205,
-    customer: { name: "نگار احمدی", phone: "09500000001", address: "شیراز، خیابان ارم، کوچهٔ ۴، پلاک ۱۲" },
+    customer: { name: T("Negar Ahmadi", "نگار احمدی"), phone: T("+989500000001", "09500000001"), address: T("12, 4th Alley, Eram Street, Shiraz", "شیراز، خیابان ارم، کوچهٔ ۴، پلاک ۱۲") },
     items: [{ sku: "NEGIN-OLV-42", quantity: 1 }, { sku: "SAHEL-NVY-42", quantity: 2 }],
   },
   {
     minutesAgo: 48,
-    customer: { name: "علی رضایی", phone: "09500000002", address: "تهران، خیابان شریعتی، پلاک ۸۱۰، واحد ۳" },
+    customer: { name: T("Ali Rezaei", "علی رضایی"), phone: T("+989500000002", "09500000002"), address: T("810 Shariati Street, Unit 3, Tehran", "تهران، خیابان شریعتی، پلاک ۸۱۰، واحد ۳") },
     items: [{ sku: "RAHSEPAR-TAN-42", quantity: 1 }],
   },
 ];

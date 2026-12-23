@@ -20,6 +20,6 @@ final class VerifyWooCommerceSignature
 
         return $secret !== '' && hash_equals($expected, (string) $request->header('X-WC-Webhook-Signature'))
             ? $next($request)
-            : response()->json(['code' => 'INVALID_SIGNATURE', 'message' => 'امضای درخواست معتبر نیست.'], 401);
+            : response()->json(['code' => 'INVALID_SIGNATURE', 'message' => __('The request signature is not valid.')], 401);
     }
 }

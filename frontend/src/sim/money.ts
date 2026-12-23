@@ -1,4 +1,5 @@
 import type { Amounts, PriceRisk } from "./types";
+import { T } from "../lib/lang";
 
 /** The same rules as backend/app/Support. Every amount is a whole Rial. */
 
@@ -40,9 +41,9 @@ export function inspectPrice(current: number, proposed: number, cost: number): P
 }
 
 export const riskMessage: Record<PriceRisk, string> = {
-  tenfold: "قیمت جدید دقیقاً ده برابر یا یک‌دهم قیمت فعلی است. احتمالاً ریال و تومان جابه‌جا شده یا یک صفر کم و زیاد است.",
-  below_floor: "قیمت جدید از کف سود تعیین‌شده پایین‌تر است.",
-  deviation: "اختلاف قیمت جدید با قیمت فعلی از حد مجاز بیشتر است.",
+  tenfold: T("The new price is exactly ten times or one tenth of the current price. A zero was probably added or dropped, or rials and tomans were mixed up.", "قیمت جدید دقیقاً ده برابر یا یک‌دهم قیمت فعلی است. احتمالاً ریال و تومان جابه‌جا شده یا یک صفر کم و زیاد است."),
+  below_floor: T("The new price is below the minimum margin.", "قیمت جدید از کف سود تعیین‌شده پایین‌تر است."),
+  deviation: T("The new price differs from the current price by more than the allowed limit.", "اختلاف قیمت جدید با قیمت فعلی از حد مجاز بیشتر است."),
 };
 
 const MULTIPLICATION = ["0123456789", "1234067895", "2340178956", "3401289567", "4012395678", "5987604321", "6598710432", "7659821043", "8765932104", "9876543210"];

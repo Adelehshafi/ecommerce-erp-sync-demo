@@ -22,7 +22,7 @@ class WooCommerceTest extends TestCase
     {
         $body = json_encode([
             'id' => 881, 'status' => 'processing', 'currency' => 'IRT',
-            'billing' => ['first_name' => 'علی', 'last_name' => 'رضایی', 'phone' => '09120000000', 'city' => 'شیراز', 'address_1' => 'خیابان ارم'],
+            'billing' => ['first_name' => 'Ali', 'last_name' => 'Rezaei', 'phone' => '09120000000', 'city' => 'Shiraz', 'address_1' => '12 Eram Street'],
             'line_items' => [['sku' => $shoe->sku, 'quantity' => 2, 'subtotal' => '5600000', 'total' => '5040000']], ...$order,
         ]);
 
@@ -40,7 +40,7 @@ class WooCommerceTest extends TestCase
         $this->wooSends($shoe, ['status' => 'completed'])->assertOk();
 
         $order = Order::query()->with('items')->sole();
-        $this->assertSame(['invoiced', 55_440_000, 'شیراز، خیابان ارم'], [$order->status->value, $order->total, $order->customer_address]);
+        $this->assertSame(['invoiced', 55_440_000, 'Shiraz, 12 Eram Street'], [$order->status->value, $order->total, $order->customer_address]);
         $this->assertSame([28_000_000, 5_600_000], [$order->items[0]->unit_price, $order->items[0]->discount]);
         $this->assertSame(3, $shoe->refresh()->on_hand);
     }

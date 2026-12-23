@@ -21,6 +21,6 @@ final class VerifyAccountingSignature
 
         return $secret !== '' && $fresh && $valid
             ? $next($request)
-            : response()->json(['code' => 'INVALID_SIGNATURE', 'message' => 'امضای درخواست معتبر نیست.'], 401);
+            : response()->json(['code' => 'INVALID_SIGNATURE', 'message' => __('The request signature is not valid.')], 401);
     }
 }

@@ -62,7 +62,7 @@ final class ErpInbox
         }
 
         if ($order->status === OrderStatus::Cancelled) {
-            // Cancelled here, recorded there: count it as a sale until the books show the return.
+            // Canceled here, recorded there: count it as a sale until the books show the return.
             $order->update(['erp_invoice' => $event['reference']]);
 
             return false;

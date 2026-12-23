@@ -98,7 +98,7 @@ final class TorobFeedController extends Controller
             'availability' => $available,
             'category_name' => $variant->product->category,
             'image_links' => [config()->string('sync.site.url')."/images/{$variant->image}"],
-            'spec' => ['رنگ' => $variant->color, 'سایز' => $variant->size],
+            'spec' => [__('Color') => $variant->color, __('Size') => $variant->size],
             'date_added' => $variant->created_at->setTimezone('Asia/Tehran')->toIso8601String(),
             'date_updated' => $variant->updated_at->setTimezone('Asia/Tehran')->toIso8601String(),
         ];

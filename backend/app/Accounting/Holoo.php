@@ -44,7 +44,7 @@ final class Holoo implements AccountingSoftware
             ])->values()->all(),
         ]]]));
 
-        return $response->json('Success.ReturnParam1') ?? throw new InvoiceRefused($response->json('Failure.Error') ?? $response->json('Error') ?? 'هلو فاکتور را ثبت نکرد.');
+        return $response->json('Success.ReturnParam1') ?? throw new InvoiceRefused($response->json('Failure.Error') ?? $response->json('Error') ?? __('Holoo did not book the invoice.'));
     }
 
     /** Holoo has no idempotency key, so our own date, time and total have to identify the invoice. */
@@ -84,7 +84,7 @@ final class Holoo implements AccountingSoftware
     {
         return Cache::remember('holoo:token', 3600, fn (): string => $this->client()->post('/Login', ['userinfo' => [
             'username' => $this->config('username'), 'userpass' => base64_encode($this->config('password')), 'dbname' => $this->config('database'),
-        ]])->json('Login.Token') ?? throw new ChannelUnavailable('ورود به وب‌سرویس هلو پذیرفته نشد.'));
+        ]])->json('Login.Token') ?? throw new ChannelUnavailable(__('Holoo’s web service refused the login.')));
     }
 
     private function client(): PendingRequest

@@ -11,9 +11,9 @@ enum PriceRisk: string
     public function message(): string
     {
         return match ($this) {
-            self::Tenfold => 'قیمت جدید دقیقاً ده برابر یا یک‌دهم قیمت فعلی است. احتمالاً ریال و تومان جابه‌جا شده یا یک صفر کم و زیاد است.',
-            self::BelowFloor => 'قیمت جدید از کف سود تعیین‌شده پایین‌تر است.',
-            self::Deviation => 'اختلاف قیمت جدید با قیمت فعلی از حد مجاز بیشتر است.',
+            self::Tenfold => __('The new price is exactly ten times or one tenth of the current price. A zero was probably added or dropped, or rials and tomans were mixed up.'),
+            self::BelowFloor => __('The new price is below the minimum margin.'),
+            self::Deviation => __('The new price differs from the current price by more than the allowed limit.'),
         };
     }
 }

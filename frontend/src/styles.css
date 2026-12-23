@@ -25,6 +25,12 @@
   --beam: #3f6573;
   --empty: #20414d;
   --console-height: min(26rem, 56dvh);
+  /* The way the page reads: 1 to the right, -1 to the left. */
+  --way: 1;
+}
+
+:root[dir="rtl"] {
+  --way: -1;
 }
 
 :root[data-theme="light"] {
@@ -72,6 +78,9 @@
     font-family: var(--font-sans);
     font-size: 0.9375rem;
     line-height: 1.8;
+  }
+  html[lang="en"] body {
+    line-height: 1.65;
   }
   /* The open console covers the lower part of the window; the page scrolls above it. */
   body:has(.console) {
@@ -178,8 +187,8 @@
   .flight {
     top: calc(50% + var(--lane) * 2rem);
     left: auto;
-    right: 0;
-    translate: 50% -50%;
+    inset-inline-start: 0;
+    translate: calc(var(--way) * -50%) -50%;
     animation-name: cross;
   }
 }
@@ -187,7 +196,7 @@
 @keyframes cross {
   0% { transform: translateX(0) scale(0.8); opacity: 0; }
   18%, 82% { opacity: 1; }
-  100% { transform: translateX(-100cqw) scale(0.8); opacity: 0; }
+  100% { transform: translateX(calc(var(--way) * 100cqw)) scale(0.8); opacity: 0; }
 }
 
 /* --- Shoe boxes on a rack ------------------------------------------------------------ */
@@ -231,7 +240,7 @@
 /* A sold pair slides off the shelf; a returned one comes down onto it. */
 .shoebox[data-full="false"] > div {
   opacity: 0;
-  transform: translate(-46%, -30%) rotate(-7deg);
+  transform: translate(calc(var(--way) * 46%), -30%) rotate(calc(var(--way) * 7deg));
 }
 
 .shoebox b {

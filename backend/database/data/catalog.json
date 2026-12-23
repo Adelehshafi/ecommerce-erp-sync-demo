@@ -2,14 +2,17 @@
   "products": [
     {
       "code": "rahsepar-12",
-      "title": "کتانی چرم رهسپار ۱۲",
-      "category": "کفش روزمره",
+      "title": "Rahsepar 12 Leather Sneakers",
+      "title_fa": "کتانی چرم رهسپار ۱۲",
+      "category": "Casual shoes",
+      "category_fa": "کفش روزمره",
       "price": 28000000,
       "cost": 19600000,
       "colors": [
         {
           "code": "WHT",
-          "name": "سفید",
+          "name": "White",
+          "name_fa": "سفید",
           "image": "rahsepar-white.jpg",
           "sizes": [
             {"size": "41", "on_hand": 4},
@@ -20,7 +23,8 @@
         },
         {
           "code": "TAN",
-          "name": "عسلی",
+          "name": "Tan",
+          "name_fa": "عسلی",
           "image": "rahsepar-tan.jpg",
           "sizes": [
             {"size": "41", "on_hand": 2},
@@ -33,14 +37,17 @@
     },
     {
       "code": "sahel",
-      "title": "کتانی پارچه‌ای ساحل",
-      "category": "کفش روزمره",
+      "title": "Sahel Canvas Sneakers",
+      "title_fa": "کتانی پارچه‌ای ساحل",
+      "category": "Casual shoes",
+      "category_fa": "کفش روزمره",
       "price": 14500000,
       "cost": 10200000,
       "colors": [
         {
           "code": "NVY",
-          "name": "سرمه‌ای",
+          "name": "Navy",
+          "name_fa": "سرمه‌ای",
           "image": "sahel-navy.jpg",
           "sizes": [
             {"size": "41", "on_hand": 1},
@@ -53,14 +60,17 @@
     },
     {
       "code": "alborz",
-      "title": "کفش جیر البرز",
-      "category": "کفش چرم",
+      "title": "Alborz Suede Shoes",
+      "title_fa": "کفش جیر البرز",
+      "category": "Leather shoes",
+      "category_fa": "کفش چرم",
       "price": 36500000,
       "cost": 25900000,
       "colors": [
         {
           "code": "BRN",
-          "name": "قهوه‌ای",
+          "name": "Brown",
+          "name_fa": "قهوه‌ای",
           "image": "alborz-brown.jpg",
           "sizes": [
             {"size": "41", "on_hand": 0},
@@ -73,14 +83,17 @@
     },
     {
       "code": "negin",
-      "title": "کفش آکسفورد نگین",
-      "category": "کفش رسمی",
+      "title": "Negin Oxford Shoes",
+      "title_fa": "کفش آکسفورد نگین",
+      "category": "Dress shoes",
+      "category_fa": "کفش رسمی",
       "price": 45000000,
       "cost": 33000000,
       "colors": [
         {
           "code": "OLV",
-          "name": "زیتونی",
+          "name": "Olive",
+          "name_fa": "زیتونی",
           "image": "negin-olive.jpg",
           "sizes": [
             {"size": "41", "on_hand": 3},

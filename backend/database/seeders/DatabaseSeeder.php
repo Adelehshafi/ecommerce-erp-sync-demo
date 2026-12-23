@@ -15,7 +15,7 @@ class DatabaseSeeder extends Seeder
 {
     public function run(): void
     {
-        $user = User::query()->create(['name' => 'مدیر فروشگاه', 'email' => 'manager@example.com', 'password' => Str::random(40)]);
+        $user = User::query()->create(['name' => 'Store Manager', 'email' => 'manager@example.com', 'password' => Str::random(40)]);
         $variation = 0;
 
         foreach (File::json(database_path('data/catalog.json'))['products'] as $row => $data) {

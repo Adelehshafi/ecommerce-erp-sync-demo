@@ -89,7 +89,7 @@ class Variant extends Model
 
     public function title(): string
     {
-        return "{$this->product->title} {$this->color} سایز {$this->size}";
+        return __(':title, :color, size :size', ['title' => $this->product->title, 'color' => $this->color, 'size' => $this->size]);
     }
 
     public function url(): string

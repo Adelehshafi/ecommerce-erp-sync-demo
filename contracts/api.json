@@ -329,8 +329,8 @@
                     "page_url": "string",
                     "product_group_id": "string",
                     "spec": {
-                        "رنگ": "string",
-                        "سایز": "string"
+                        "Color": "string",
+                        "Size": "string"
                     },
                     "title": "string"
                 }

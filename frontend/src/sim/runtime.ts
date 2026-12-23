@@ -1,6 +1,8 @@
 import { COMPETITORS, recallPastOrders, stockShelves } from "./catalog";
 import { Clock, MINUTE, tehranIso } from "./clock";
 import { hmacSha256 } from "./hmac";
+import { counted, num } from "../lib/format";
+import { T } from "../lib/lang";
 import { calculate } from "./money";
 import { Shop, WEBHOOK_SECRET, type Send } from "./shop";
 import type {
@@ -63,7 +65,8 @@ const LATENCY: Record<Party, [number, number]> = { panel: [12, 30], shop: [240, 
 const PLACES: Record<Channel, "shop" | "site" | "torob"> = { erp: "shop", site: "site", torob: "torob" };
 
 const pause = (ms: number): Promise<void> => new Promise((resolve) => { setTimeout(resolve, ms); });
-const number = new Intl.NumberFormat("fa-IR");
+
+const changes = (count: number): string => T(counted(count, "change", ""), `تغییر ${num(count)} کالا`);
 
 /** Moves the simulated shop through time and tells the page what happens. */
 export class Runtime {
@@ -131,27 +134,27 @@ export class Runtime {
   async sell(sku: string): Promise<void> {
     if ((this.world.books.get(sku) ?? 0) < 1) return;
     this.follow(sku);
-    await this.report(this.world.sell(sku), "فروش ۱ جفت");
+    await this.report(this.world.sell(sku), T("1 pair sold", "فروش ۱ جفت"));
   }
 
   /** Somebody corrects the stock in the accounting software. */
   async count(sku: string, onHand: number): Promise<void> {
     if (onHand < 0 || onHand === this.world.books.get(sku)) return;
     this.follow(sku);
-    await this.report(this.world.count(sku, onHand), `موجودی ${number.format(onHand)}`);
+    await this.report(this.world.count(sku, onHand), `${T("Stock", "موجودی")} ${num(onHand)}`);
   }
 
   /** A new price in the accounting software, in Rial before VAT. */
   async reprice(skus: string[], price: number): Promise<HttpResponse<EventOutcome> | null> {
     this.follow(skus[0]);
-    return this.report(this.world.reprice(skus, price), "قیمت تازه");
+    return this.report(this.world.reprice(skus, price), T("New price", "قیمت تازه"));
   }
 
   /** A customer pays on the site. */
   async buy(items: { sku: string; quantity: number }[], customer: Customer, key: string = crypto.randomUUID()): Promise<OrderAnswer> {
     this.follow(items[0].sku);
     const total = calculate(items.map((item) => ({ unit_price: this.shop.variant(item.sku).price, quantity: item.quantity, discount: 0 }))).total;
-    const response = await this.receive<OrderSummary | ApiFailure>("site", "سفارش", {
+    const response = await this.receive<OrderSummary | ApiFailure>("site", T("Order", "سفارش"), {
       method: "POST", path: "/api/orders", headers: { Authorization: "Bearer ••••••", "Idempotency-Key": key }, body: { items, customer, expected_total: total },
     });
 
@@ -168,8 +171,8 @@ export class Runtime {
 
     // What happened in the shop goes first; only then do online invoices follow.
     const facts = this.world.waiting.splice(0);
-    for (const event of facts) await this.fromShop(event, "فروش عقب‌افتاده");
-    if (facts.length === 0) await this.fromShop({ type: "heartbeat" }, "دوباره وصل شد");
+    for (const event of facts) await this.fromShop(event, T("Delayed sale", "فروش عقب‌افتاده"));
+    if (facts.length === 0) await this.fromShop({ type: "heartbeat" }, T("Back online", "دوباره وصل شد"));
     this.shop.repair();
     this.changed();
   }
@@ -292,14 +295,14 @@ export class Runtime {
 
   /** After our notice, Torob's robot comes back and reads the changed products. */
   private async torobReads(skus: string[]): Promise<void> {
-    await this.receive("torob", "خواندن قیمت", { method: "POST", path: "/torob_api/v3/products", headers: { "X-Torob-Token": "••••••", "X-Torob-Token-Version": "1" }, body: { page_uniques: skus } });
+    await this.receive("torob", T("Reading prices", "خواندن قیمت"), { method: "POST", path: "/torob_api/v3/products", headers: { "X-Torob-Token": "••••••", "X-Torob-Token-Version": "1" }, body: { page_uniques: skus } });
   }
 
   private labelFor(request: HttpRequest, channel: Channel): string {
-    if (channel === "erp") return request.method === "GET" ? "جست‌وجوی فاکتور" : "فاکتور";
+    if (channel === "erp") return request.method === "GET" ? T("Invoice lookup", "جست‌وجوی فاکتور") : T("Invoice", "فاکتور");
     const body = request.body as { update?: { stock_quantity: number }[]; items?: unknown[] };
-    if (body.update?.length === 1) return `موجودی ${number.format(body.update[0].stock_quantity)}`;
-    return `تغییر ${number.format((body.update ?? body.items ?? []).length)} کالا`;
+    if (body.update?.length === 1) return `${T("Stock", "موجودی")} ${num(body.update[0].stock_quantity)}`;
+    return changes((body.update ?? body.items ?? []).length);
   }
 
   private launch(leg: Leg, label: string): () => void {

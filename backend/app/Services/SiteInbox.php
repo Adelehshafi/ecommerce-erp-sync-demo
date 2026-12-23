@@ -44,7 +44,7 @@ final class SiteInbox
             'customer' => [
                 'name' => trim("{$payload['billing']['first_name']} {$payload['billing']['last_name']}"),
                 'phone' => (string) $payload['billing']['phone'],
-                'address' => implode('، ', array_filter([$payload['billing']['city'], $payload['billing']['address_1']])),
+                'address' => implode(', ', array_filter([$payload['billing']['city'], $payload['billing']['address_1']])),
             ],
         ], $key, paid: true);
 

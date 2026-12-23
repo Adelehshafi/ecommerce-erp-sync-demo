@@ -19,6 +19,7 @@
     </source>
     <php>
         <env name="APP_ENV" value="testing"/>
+        <env name="APP_LOCALE" value="en" force="true"/>
         <!-- Only for tests: a fixed, public value. -->
         <env name="APP_KEY" value="base64:dGVzdHMtb25seS1rZXktbm90LWEtc2VjcmV0LTEyMzQ="/>
         <env name="APP_MAINTENANCE_DRIVER" value="file"/>

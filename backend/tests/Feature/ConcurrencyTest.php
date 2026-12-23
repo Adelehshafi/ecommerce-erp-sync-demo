@@ -97,8 +97,8 @@ class ConcurrencyTest extends TestCase
 
     private function shelf(int $onHand): Variant
     {
-        return Product::query()->create(['code' => 'p', 'title' => 'کتانی', 'category' => 'کفش'])->variants()->create([
-            'sku' => 'LAST-PAIR', 'erp_code' => '1042', 'color' => 'سفید', 'size' => '42', 'image' => 'white.jpg', 'price' => 28_000_000, 'cost' => 19_600_000, 'on_hand' => $onHand,
+        return Product::query()->create(['code' => 'p', 'title' => 'Sneakers', 'category' => 'Shoes'])->variants()->create([
+            'sku' => 'LAST-PAIR', 'erp_code' => '1042', 'color' => 'White', 'size' => '42', 'image' => 'white.jpg', 'price' => 28_000_000, 'cost' => 19_600_000, 'on_hand' => $onHand,
         ]);
     }
 

@@ -2,19 +2,20 @@ import { useState } from "react";
 import { Printer } from "lucide-react";
 import { encode } from "uqr";
 import { code128 } from "../lib/barcode";
-import { clock, fa, faDigits, inWords, jalali, jalaliNumeric, toman } from "../lib/format";
+import { clock, comma, counted, inWords, localDigits, longDate, money, num, rial, shortDate } from "../lib/format";
+import { T } from "../lib/lang";
 import { shop, useShop } from "../shop";
 import { readTaxNumber } from "../sim/money";
 import { Button, Choice, Dialog } from "./ui";
 
 const PAGE = "https://adelehshafi.github.io/ecommerce-erp-sync-demo/";
-const PrintButton = () => <Button look="solid" small onClick={() => window.print()}><Printer size={16} aria-hidden />چاپ</Button>;
+const PrintButton = () => <Button look="solid" small onClick={() => window.print()}><Printer size={16} aria-hidden />{T("Print", "چاپ")}</Button>;
 
 function QrCode({ text }: { text: string }) {
   const { data, size } = encode(text, { border: 2 });
   const path = data.flatMap((row, y) => row.map((dark, x) => (dark ? `M${x} ${y}h1v1h-1z` : ""))).join("");
 
-  return <svg role="img" aria-label="کد QR فاکتور" viewBox={`0 0 ${size} ${size}`} shapeRendering="crispEdges" className="size-28"><path d={path} fill="#000" /></svg>;
+  return <svg role="img" aria-label={T("Invoice QR code", "کد QR فاکتور")} viewBox={`0 0 ${size} ${size}`} shapeRendering="crispEdges" className="size-28"><path d={path} fill="#000" /></svg>;
 }
 
 function Barcode({ text }: { text: string }) {
@@ -24,7 +25,7 @@ function Barcode({ text }: { text: string }) {
   const total = widths.reduce((sum, width) => sum + width, 20);
 
   return (
-    <svg role="img" aria-label={`بارکد ${text}`} viewBox={`0 0 ${total} 40`} preserveAspectRatio="none" shapeRendering="crispEdges" className="h-20 w-full">
+    <svg role="img" aria-label={T(`Barcode ${text}`, `بارکد ${text}`)} viewBox={`0 0 ${total} 40`} preserveAspectRatio="none" shapeRendering="crispEdges" className="h-20 w-full">
       {widths.map((width, index) => index % 2 === 0 && <rect key={starts[index]} x={starts[index]} width={width} height={40} fill="#000" />)}
     </svg>
   );
@@ -36,57 +37,60 @@ export function InvoiceDialog({ number, onClose }: { number: string; onClose: ()
   const { customer, totals } = invoice;
 
   return (
-    <Dialog title={`فاکتور سفارش ${number}`} onClose={onClose} wide actions={<PrintButton />}>
+    <Dialog title={T(`Invoice for order ${number}`, `فاکتور سفارش ${number}`)} onClose={onClose} wide actions={<PrintButton />}>
       <div className="overflow-x-auto bg-raised p-3 sm:p-6 print:overflow-visible print:bg-white print:p-0">
         <article className="paper mx-auto w-[46rem] p-7">
           <header className="flex items-start justify-between gap-6">
             <div>
-              <h3 className="text-xl font-extrabold">فاکتور فروش</h3>
-              <p className="mb-2 font-bold text-[#b02c18]">نمونه، فاقد اعتبار مالیاتی</p>
-              <p>شمارهٔ مالیاتی: <bdi dir="ltr" className="font-mono font-bold">{invoice.tax_number}</bdi></p>
-              <p>شمارهٔ سفارش: <bdi dir="ltr">{invoice.number}</bdi></p>
-              <p>شمارهٔ فاکتور حسابداری: {invoice.erp_invoice ? <bdi>{faDigits(invoice.erp_invoice)}</bdi> : "در صف ثبت"}</p>
-              <p>تاریخ و ساعت صدور: {jalali(invoice.issued_at)}، {clock(invoice.issued_at)}</p>
+              <h3 className="text-xl font-extrabold">{T("Sales Invoice", "فاکتور فروش")}</h3>
+              <p className="mb-2 font-bold text-[#b02c18]">{T("Sample, not valid for tax purposes", "نمونه، فاقد اعتبار مالیاتی")}</p>
+              <p>{T("Tax number:", "شمارهٔ مالیاتی:")} <bdi dir="ltr" className="font-mono font-bold">{invoice.tax_number}</bdi></p>
+              <p>{T("Order number:", "شمارهٔ سفارش:")} <bdi dir="ltr">{invoice.number}</bdi></p>
+              <p>{T("Accounting invoice number:", "شمارهٔ فاکتور حسابداری:")} {invoice.erp_invoice ? <bdi>{localDigits(invoice.erp_invoice)}</bdi> : T("waiting to be booked", "در صف ثبت")}</p>
+              <p>{T("Issued:", "تاریخ و ساعت صدور:")} {longDate(invoice.issued_at)}{comma}{clock(invoice.issued_at)}</p>
             </div>
             <QrCode text={`${PAGE}#invoice=${invoice.tax_number}`} />
           </header>
 
           <div className="my-4 grid grid-cols-2 gap-4 border-y border-[#9aa4a8] py-3">
-            <div><p className="font-bold">فروشنده</p><p>{invoice.seller}</p><p>تهران، خیابان نمونه، پلاک ۱</p></div>
-            <div><p className="font-bold">خریدار</p><p>{customer.name}، <bdi dir="ltr">{faDigits(customer.phone)}</bdi></p><p>{customer.address}</p></div>
+            <div><p className="font-bold">{T("Seller", "فروشنده")}</p><p>{invoice.seller}</p><p>{T("1 Sample Street, Tehran", "تهران، خیابان نمونه، پلاک ۱")}</p></div>
+            <div><p className="font-bold">{T("Buyer", "خریدار")}</p><p>{customer.name}{comma}<bdi dir="ltr">{localDigits(customer.phone)}</bdi></p><p>{customer.address}</p></div>
           </div>
 
           <table>
             <thead>
-              <tr>{["ردیف", "شرح کالا", "تعداد", "مبلغ واحد", "مبلغ کل", "تخفیف", `مالیات ${fa(invoice.vat_percent)}٪`, "جمع"].map((title) => <th key={title}>{title}</th>)}</tr>
+              <tr>{[
+                T("No.", "ردیف"), T("Item", "شرح کالا"), T("Qty.", "تعداد"), T("Unit price", "مبلغ واحد"), T("Amount", "مبلغ کل"), T("Discount", "تخفیف"),
+                T(`VAT ${invoice.vat_percent}%`, `مالیات ${num(invoice.vat_percent)}٪`), T("Total", "جمع"),
+              ].map((title) => <th key={title}>{title}</th>)}</tr>
             </thead>
             <tbody>
               {invoice.lines.map((line, index) => (
                 <tr key={line.sku} className="text-center">
-                  <td>{fa(index + 1)}</td>
-                  <td className="text-start">{faDigits(line.title)}<br /><bdi dir="ltr" className="text-xs">{line.sku}</bdi></td>
-                  {[line.quantity, line.unit_price, line.gross, line.discount, line.vat, line.total].map((value, column) => <td key={column}>{fa(value)}</td>)}
+                  <td>{num(index + 1)}</td>
+                  <td className="text-start">{localDigits(line.title)}<br /><bdi dir="ltr" className="text-xs">{line.sku}</bdi></td>
+                  {[line.quantity, line.unit_price, line.gross, line.discount, line.vat, line.total].map((value, column) => <td key={column}>{num(value)}</td>)}
                 </tr>
               ))}
             </tbody>
             <tfoot>
               <tr className="text-center font-bold">
-                <td colSpan={4} className="text-start">جمع (ریال)</td>
-                {[totals.gross, totals.discount, totals.vat, totals.total].map((value, column) => <td key={column}>{fa(value)}</td>)}
+                <td colSpan={4} className="text-start">{T("Total (Iranian rials)", "جمع (ریال)")}</td>
+                {[totals.gross, totals.discount, totals.vat, totals.total].map((value, column) => <td key={column}>{num(value)}</td>)}
               </tr>
             </tfoot>
           </table>
 
-          <p className="mt-4 text-base font-extrabold">مبلغ قابل پرداخت: {fa(totals.total)} ریال</p>
-          <p>به حروف: {inWords(totals.total)} ریال (برابر با {toman(totals.total)})</p>
-          <div className="mt-8 grid grid-cols-2 pb-10 text-center"><p>مهر و امضای فروشنده</p><p>امضای خریدار</p></div>
+          <p className="mt-4 text-base font-extrabold">{T("Amount due:", "مبلغ قابل پرداخت:")} {rial(totals.total)}</p>
+          <p>{T(`In words: ${inWords(totals.total)} rials (${money(totals.total)} at the sample rate)`, `به حروف: ${inWords(totals.total)} ریال (برابر با ${money(totals.total)})`)}</p>
+          <div className="mt-8 grid grid-cols-2 pb-10 text-center"><p>{T("Seller’s stamp and signature", "مهر و امضای فروشنده")}</p><p>{T("Buyer’s signature", "امضای خریدار")}</p></div>
         </article>
       </div>
     </Dialog>
   );
 }
 
-const CARRIERS = ["پست پیشتاز", "تیپاکس", "اسنپ‌باکس"].map((name) => ({ value: name, label: name }));
+const CARRIERS = [T("Iran Post Express", "پست پیشتاز"), T("Tipax", "تیپاکس"), T("SnappBox", "اسنپ‌باکس")].map((name) => ({ value: name, label: name }));
 
 export function LabelDialog({ number, onClose }: { number: string; onClose: () => void }) {
   const [carrier, setCarrier] = useState(CARRIERS[0].value);
@@ -94,34 +98,34 @@ export function LabelDialog({ number, onClose }: { number: string; onClose: () =
   const pairs = invoice.lines.reduce((sum, line) => sum + line.quantity, 0);
 
   return (
-    <Dialog title="برچسب پستی" onClose={onClose} actions={<PrintButton />}>
+    <Dialog title={T("Shipping label", "برچسب پستی")} onClose={onClose} actions={<PrintButton />}>
       {/* While this dialog is open, the printer gets label paper instead of A4. */}
       <style>{"@page { size: 100mm 150mm; margin: 5mm; }"}</style>
       <div className="no-print px-4 pt-3">
-        <Choice label="شرکت حمل" value={carrier} options={CARRIERS} onChange={setCarrier} />
-        <p className="mt-2 text-[0.8125rem] leading-6 text-muted">بارکد، شمارهٔ سفارش است. کد رهگیری را خود شرکت حمل بعد از تحویل بسته می‌دهد.</p>
+        <Choice label={T("Carrier", "شرکت حمل")} value={carrier} options={CARRIERS} onChange={setCarrier} />
+        <p className="mt-2 text-[0.8125rem] leading-6 text-muted">{T("The barcode is the order number. The carrier provides its own tracking number after it receives the package.", "بارکد، شمارهٔ سفارش است. کد رهگیری را خود شرکت حمل بعد از تحویل بسته می‌دهد.")}</p>
       </div>
       <div className="p-4 print:p-0">
         <article className="paper mx-auto w-full max-w-[22rem] border border-[#14181a] text-sm">
           <header className="flex items-center justify-between border-b border-[#14181a] px-4 py-2">
             <p className="text-lg font-extrabold">{carrier}</p>
-            <p className="text-xs">برچسب نمونه</p>
+            <p className="text-xs">{T("Sample label", "برچسب نمونه")}</p>
           </header>
           <div className="border-b border-[#14181a] px-4 py-3">
-            <p className="text-xs">گیرنده</p>
+            <p className="text-xs">{T("To", "گیرنده")}</p>
             <p className="text-lg font-extrabold">{invoice.customer.name}</p>
             <p className="leading-7">{invoice.customer.address}</p>
-            <p className="text-base font-bold"><bdi dir="ltr">{faDigits(invoice.customer.phone)}</bdi></p>
+            <p className="text-base font-bold"><bdi dir="ltr">{localDigits(invoice.customer.phone)}</bdi></p>
           </div>
           <div className="border-b border-[#14181a] px-4 py-2">
-            <p className="text-xs">فرستنده</p>
-            <p>{invoice.seller}، تهران، خیابان نمونه، پلاک ۱</p>
+            <p className="text-xs">{T("From", "فرستنده")}</p>
+            <p>{invoice.seller}{comma}{T("1 Sample Street, Tehran", "تهران، خیابان نمونه، پلاک ۱")}</p>
           </div>
           <div className="px-2 pt-3 pb-2 text-center">
             <Barcode text={invoice.number} />
             <p dir="ltr" className="mt-1 font-mono text-base font-bold tracking-widest">{invoice.number}</p>
           </div>
-          <p className="flex justify-between border-t border-[#14181a] px-4 py-2"><span>{fa(pairs)} جفت کفش</span><span>{jalaliNumeric(invoice.issued_at)}</span></p>
+          <p className="flex justify-between border-t border-[#14181a] px-4 py-2"><span>{T(`${counted(pairs, "pair", "جفت")} of shoes`, `${num(pairs)} جفت کفش`)}</span><span>{shortDate(invoice.issued_at)}</span></p>
         </article>
       </div>
     </Dialog>
@@ -133,16 +137,16 @@ export function TaxNumberDialog({ value, onClose }: { value: string; onClose: ()
   const details = readTaxNumber(value);
 
   return (
-    <Dialog title="بررسی شمارهٔ مالیاتی" onClose={onClose}>
+    <Dialog title={T("Tax number check", "بررسی شمارهٔ مالیاتی")} onClose={onClose}>
       <div className="space-y-3 p-4">
         <p dir="ltr" className="rounded-label bg-floor p-3 text-center font-mono text-sm font-bold break-all">{value}</p>
         {details ? (
           <>
-            <p className="font-bold text-ok">رقم کنترلی درست است.</p>
-            <p>تاریخ صدور: {jalali(new Date(details.issuedOn).toISOString())}، شمارهٔ سریال: {fa(details.serial)}</p>
+            <p className="font-bold text-ok">{T("The check digit is correct.", "رقم کنترلی درست است.")}</p>
+            <p>{T("Issued on:", "تاریخ صدور:")} {longDate(new Date(details.issuedOn).toISOString())}{T(". Serial number:", "، شمارهٔ سریال:")} {num(details.serial)}</p>
           </>
-        ) : <p className="font-bold text-out">رقم کنترلی نمی‌خواند. یک یا چند نویسه اشتباه است.</p>}
-        <p className="text-[0.8125rem] leading-6 text-muted">این فاکتور نمونه است و اعتبار مالیاتی ندارد. فاکتور واقعی را باید در سامانهٔ مؤدیان استعلام کرد.</p>
+        ) : <p className="font-bold text-out">{T("The check digit does not match. One or more characters are wrong.", "رقم کنترلی نمی‌خواند. یک یا چند نویسه اشتباه است.")}</p>}
+        <p className="text-[0.8125rem] leading-6 text-muted">{T("This is a sample invoice with no tax validity. A real invoice must be verified in Iran’s official electronic tax system.", "این فاکتور نمونه است و اعتبار مالیاتی ندارد. فاکتور واقعی را باید در سامانهٔ مؤدیان استعلام کرد.")}</p>
       </div>
     </Dialog>
   );

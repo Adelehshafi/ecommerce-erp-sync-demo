@@ -22,7 +22,7 @@ final class SiteGateway implements Gateway
             $externalId = $variant->listing(Channel::Site)?->external_id;
 
             if ($externalId === null) {
-                $refused[$variant->sku] = 'این کالا هنوز در سایت ساخته نشده است.';
+                $refused[$variant->sku] = __('This item has not been created on the website yet.');
 
                 continue;
             }

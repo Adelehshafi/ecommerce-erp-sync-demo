@@ -55,11 +55,11 @@ class OutboxTest extends TestCase
     public function test_a_refused_invoice_waits_for_a_person_and_can_be_sent_again(): void
     {
         $shoe = $this->variant();
-        $this->world['accounting'] = fn () => Http::response(['message' => 'کد کالا معتبر نیست'], 422);
+        $this->world['accounting'] = fn () => Http::response(['message' => 'Invalid item code'], 422);
         $number = $this->buy([$shoe->sku => 1])->json('number');
 
         $message = OutboxMessage::query()->where('subject', $number)->sole();
-        $this->assertSame([MessageStatus::Dead, 'کد کالا معتبر نیست'], [$message->status, $message->last_error]);
+        $this->assertSame([MessageStatus::Dead, 'Invalid item code'], [$message->status, $message->last_error]);
 
         $this->world['accounting'] = fn () => Http::response(['number' => 'F-1'], 201);
         $this->asManager()->postJson("/api/messages/{$message->id}/retry")->assertAccepted()->assertJson(['status' => 'delivered']);

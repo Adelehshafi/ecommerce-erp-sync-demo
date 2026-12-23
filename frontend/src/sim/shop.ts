@@ -1,6 +1,8 @@
 import { MINUTE, tehranIso, utcIso } from "./clock";
 import { drivers, SITE_URL } from "./drivers";
 import { hmacSha256 } from "./hmac";
+import { isPhone, normalizePhone } from "../lib/format";
+import { T } from "../lib/lang";
 import { calculate, floorPrice, inspectPrice, riskMessage, taxNumber, withVat } from "./money";
 import type {
   AccountingEvent, Amounts, Channel, Dashboard, DriverName, EventItem, EventOutcome, Feed, FeedProduct, HttpRequest,
@@ -160,7 +162,7 @@ export class Shop {
     const isFresh = Math.abs(this.now() / 1000 - Number(time)) <= TOLERANCE_SECONDS;
 
     if (!isFresh || signature !== hmacSha256(WEBHOOK_SECRET, `${time}.${JSON.stringify(event)}`)) {
-      throw ApiError.rule(401, "INVALID_SIGNATURE", "امضای درخواست معتبر نیست.");
+      throw ApiError.rule(401, "INVALID_SIGNATURE", T("The request signature is not valid.", "امضای درخواست معتبر نیست."));
     }
 
     this.lastSeen = this.now();
@@ -174,12 +176,13 @@ export class Shop {
   }
 
   private storeOrder(headers: Record<string, string>, data: OrderData): HttpResponse {
-    if (!/^09\d{9}$/.test(data.customer.phone)) {
-      const message = "شمارهٔ موبایل باید ۱۱ رقم باشد و با ۰۹ شروع شود.";
+    if (!isPhone(data.customer.phone)) {
+      const message = T("Enter a mobile number with its country code, such as +1 202 555 0123.", "شمارهٔ موبایل باید ۱۱ رقم باشد و با ۰۹ شروع شود.");
       throw new ApiError(422, { message, errors: { "customer.phone": [message] } });
     }
 
-    const { order, created } = this.place(data, headers["Idempotency-Key"]);
+    const customer = { ...data.customer, phone: normalizePhone(data.customer.phone) };
+    const { order, created } = this.place({ ...data, customer }, headers["Idempotency-Key"]);
     return { status: created ? 201 : 200, body: this.summary(order) };
   }
 
@@ -262,7 +265,7 @@ export class Shop {
 
     if (existing) {
       if (paid || existing.requestHash === requestHash) return { order: existing, created: false };
-      throw ApiError.rule(422, "IDEMPOTENCY_KEY_REUSED", "این شناسه قبلاً برای سفارش دیگری استفاده شده است.");
+      throw ApiError.rule(422, "IDEMPOTENCY_KEY_REUSED", T("This key has already been used for another order.", "این شناسه قبلاً برای سفارش دیگری استفاده شده است."));
     }
 
     const lines = data.items.map((line): [Variant, OrderLine] => [this.variant(line.sku), line]);
@@ -275,7 +278,7 @@ export class Shop {
     const total = this.amounts(items).total;
 
     if (data.expected_total !== undefined && data.expected_total !== total) {
-      throw ApiError.rule(409, "TOTAL_CHANGED", "قیمت عوض شده است. لطفاً مبلغ جدید را ببینید و دوباره تأیید کنید.", { current_total: total });
+      throw ApiError.rule(409, "TOTAL_CHANGED", T("The price has changed. Please review the new total and confirm again.", "قیمت عوض شده است. لطفاً مبلغ جدید را ببینید و دوباره تأیید کنید."), { current_total: total });
     }
 
     const order: Order = {
@@ -308,11 +311,11 @@ export class Shop {
     if (order.status === "cancelled") return order;
 
     if (order.status === "invoiced") {
-      throw ApiError.rule(409, "ALREADY_INVOICED", "فاکتور این سفارش صادر شده است. باید در نرم‌افزار حسابداری «برگشت از فروش» ثبت شود.");
+      throw ApiError.rule(409, "ALREADY_INVOICED", T("This order has already been invoiced. Record a sales return in the accounting software instead.", "فاکتور این سفارش صادر شده است. باید در نرم‌افزار حسابداری «برگشت از فروش» ثبت شود."));
     }
 
     if (!this.recall("erp", order.number)) {
-      throw ApiError.rule(409, "INVOICE_IN_PROGRESS", "فاکتور این سفارش همین الان در حال ثبت است. چند ثانیهٔ دیگر دوباره امتحان کنید.");
+      throw ApiError.rule(409, "INVOICE_IN_PROGRESS", T("This order is being invoiced right now. Please try again in a few seconds.", "فاکتور این سفارش همین الان در حال ثبت است. چند ثانیهٔ دیگر دوباره امتحان کنید."));
     }
 
     order.status = "cancelled";
@@ -363,7 +366,7 @@ export class Shop {
       tax_number: taxNumber("A00000", order.createdAt, order.id),
       issued_at: tehranIso(order.createdAt),
       erp_invoice: order.erpInvoice,
-      seller: "کفش رهسپار (فروشگاه نمونه)",
+      seller: T("Rahsepar Shoes (sample store)", "کفش رهسپار (فروشگاه نمونه)"),
       customer: { name: order.customer.name, phone: order.customer.phone, address: order.customer.address ?? null },
       vat_percent: 10,
       lines: order.items.map((item, row) => ({
@@ -392,7 +395,7 @@ export class Shop {
   private decide(id: number, approve: boolean): { hold_id: number; status: Hold["status"] } {
     const hold = this.holds.find((one) => one.id === id);
 
-    if (hold?.status !== "waiting") throw ApiError.rule(409, "ALREADY_DECIDED", "دربارهٔ این قیمت قبلاً تصمیم گرفته شده است.");
+    if (hold?.status !== "waiting") throw ApiError.rule(409, "ALREADY_DECIDED", T("This price has already been approved or rejected.", "دربارهٔ این قیمت قبلاً تصمیم گرفته شده است."));
 
     hold.status = approve ? "approved" : "rejected";
     if (approve) this.applyPrice(hold.variant, hold.proposedPrice);
@@ -703,7 +706,7 @@ export class Shop {
       availability: available,
       category_name: variant.category,
       image_links: [`${SITE_URL}/images/${variant.image}`],
-      spec: { رنگ: variant.color, سایز: variant.size },
+      spec: { [T("Color", "رنگ")]: variant.color, [T("Size", "سایز")]: variant.size },
       date_added: tehranIso(variant.createdAt),
       date_updated: tehranIso(variant.updatedAt),
     };
@@ -772,12 +775,12 @@ export class Shop {
 
   variant(sku: string): Variant {
     const variant = this.variants.find((one) => one.sku === sku);
-    if (!variant) throw new ApiError(422, { message: "این کالا پیدا نشد.", errors: { "items.0.sku": ["این کالا پیدا نشد."] } });
+    if (!variant) throw new ApiError(422, { message: T("Item not found.", "این کالا پیدا نشد."), errors: { "items.0.sku": [T("Item not found.", "این کالا پیدا نشد.")] } });
     return variant;
   }
 
   title(variant: Variant): string {
-    return `${variant.title} ${variant.color} سایز ${variant.size}`;
+    return T(`${variant.title}, ${variant.color}, size ${variant.size}`, `${variant.title} ${variant.color} سایز ${variant.size}`);
   }
 
   private url(variant: Variant): string {
@@ -793,7 +796,7 @@ export class Shop {
   private outOfStock(variant: Variant): ApiError {
     const others = this.variants.filter((one) => one.productCode === variant.productCode && one.color === variant.color && one !== variant && this.available(one) > 0);
 
-    return ApiError.rule(409, "OUT_OF_STOCK", `«${this.title(variant)}» چند لحظه پیش تمام شد.`, {
+    return ApiError.rule(409, "OUT_OF_STOCK", T(`${this.title(variant)}, sold out a moment ago.`, `«${this.title(variant)}» چند لحظه پیش تمام شد.`), {
       sku: variant.sku, available: this.available(variant), other_sizes: others.map((one) => one.size),
     });
   }

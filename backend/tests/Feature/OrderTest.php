@@ -40,6 +40,26 @@ class OrderTest extends TestCase
         $this->assertDatabaseEmpty('outbox_messages');
     }
 
+    public function test_messages_are_english_by_default_and_persian_on_request(): void
+    {
+        $shoe = $this->variant(['on_hand' => 0]);
+        $send = fn (string $language) => $this->withHeader('Accept-Language', $language)->buy([$shoe->sku => 1]);
+
+        $send('')->assertConflict()->assertJson(['message' => 'Rahsepar 12 Leather Sneakers, White, size 42, sold out a moment ago.']);
+        $send('de-DE')->assertJson(['message' => 'Rahsepar 12 Leather Sneakers, White, size 42, sold out a moment ago.']);
+        $send('fa-IR,fa;q=0.9')->assertJson(['message' => '«Rahsepar 12 Leather Sneakers White سایز 42» چند لحظه پیش تمام شد.']);
+    }
+
+    public function test_an_international_phone_number_is_accepted(): void
+    {
+        $shoe = $this->variant(['on_hand' => 5]);
+        $order = fn (string $phone) => $this->buy([$shoe->sku => 1], ['customer' => ['name' => 'Sara Ahmadi', 'phone' => $phone]]);
+
+        $order('+98 (912) 000-0000')->assertCreated();
+        $this->assertDatabaseHas('orders', ['customer_phone' => '+989120000000']);
+        $order('12345')->assertJsonValidationErrorFor('customer.phone');
+    }
+
     public function test_the_same_request_twice_makes_one_order(): void
     {
         $shoe = $this->variant(['on_hand' => 5]);

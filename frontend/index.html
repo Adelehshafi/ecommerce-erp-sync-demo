@@ -1,27 +1,33 @@
 <!doctype html>
-<html lang="fa" dir="rtl" data-theme="dark">
+<html lang="en" dir="ltr" data-theme="dark">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>OmniSync، هماهنگی موجودی مغازه با سایت و ترب (نمونه)</title>
-    <meta name="description" content="نمونهٔ زنده: فروش در مغازه همان لحظه موجودی سایت و ترب را کم می‌کند، حتی با قطعی اینترنت و خرید هم‌زمان." />
+    <title>OmniSync: Store, Website, and Torob Stock Sync (Demo)</title>
+    <meta name="description" content="Live demo: a sale in the store updates the stock on the website and Torob right away, even during outages and simultaneous purchases." />
     <meta name="robots" content="noindex" />
     <meta name="theme-color" content="#0e2128" />
     <meta property="og:type" content="website" />
-    <meta property="og:locale" content="fa_IR" />
-    <meta property="og:title" content="OmniSync، هماهنگی موجودی مغازه با سایت و ترب" />
-    <meta property="og:description" content="نمونهٔ زنده: فروش در مغازه همان لحظه موجودی سایت و ترب را کم می‌کند." />
+    <meta property="og:locale" content="en_US" />
+    <meta property="og:title" content="OmniSync: Store, Website, and Torob Stock Sync" />
+    <meta property="og:description" content="Live demo: a sale in the store updates the stock on the website and Torob right away." />
     <meta property="og:url" content="https://adelehshafi.github.io/ecommerce-erp-sync-demo/" />
     <meta property="og:image" content="https://adelehshafi.github.io/ecommerce-erp-sync-demo/docs/preview.png" />
     <meta name="twitter:card" content="summary_large_image" />
     <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='4' fill='%230e2128'/%3E%3Cpath d='M4 10h24v16H4z' fill='%23c48f58'/%3E%3Cpath d='M3 7h26v5H3z' fill='%23d9a870'/%3E%3Cpath d='M9 16h14v6H9z' fill='%23f8f3e9'/%3E%3C/svg%3E" />
     <script>
+      // English by default; Persian with ?lang=fa or the button (see src/lib/lang.ts).
+      (function () {
+        var lang = new URLSearchParams(location.search).get("lang");
+        if (lang !== "fa" && lang !== "en") try { lang = localStorage.getItem("omnisync-lang"); } catch {}
+        if (lang === "fa") { document.documentElement.lang = "fa"; document.documentElement.dir = "rtl"; }
+      })();
       try { if (localStorage.getItem("omnisync-theme") === "light") document.documentElement.dataset.theme = "light"; } catch {}
     </script>
   </head>
   <body>
     <div id="root"></div>
-    <noscript>این نمونه داخل مرورگر حساب می‌شود؛ لطفاً جاوااسکریپت را روشن کنید.</noscript>
+    <noscript>This demo runs in your browser. Please turn on JavaScript.</noscript>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

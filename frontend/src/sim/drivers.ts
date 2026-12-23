@@ -1,5 +1,6 @@
 import type { Order, Variant } from "./shop";
 import type { Amounts, DriverName, HttpRequest, HttpResponse } from "./types";
+import { T } from "../lib/lang";
 
 /** What each accounting software receives and answers, as in backend/app/Accounting. */
 
@@ -30,8 +31,8 @@ export const HOLOO_CUSTOMER = "bBAPNA12dg0=";
 const codeOf = (variant: Variant, driver: DriverName): string => variant.codes[driver];
 
 const holoo: Driver = {
-  name: "هلو",
-  label: "هلو",
+  name: T("Holoo", "هلو"),
+  label: T("Holoo", "هلو"),
   host: "http://192.168.1.10:8080/TncHoloo/api",
   // Holoo hands out opaque Base64 codes.
   code: (id) => btoa(String.fromCharCode(108, 16, 7, 59, 14, 102, 113, id * 37 % 256, 123, 64, 30, id * 91 % 256)),
@@ -51,7 +52,7 @@ const holoo: Driver = {
   }),
   invoiceNumber: ({ body }) => {
     const answer = body as { Success?: { ReturnParam1?: string }; Failure?: { Error?: string } };
-    return answer.Success?.ReturnParam1 ?? { refused: answer.Failure?.Error ?? "هلو فاکتور را ثبت نکرد." };
+    return answer.Success?.ReturnParam1 ?? { refused: answer.Failure?.Error ?? T("Holoo did not book the invoice.", "هلو فاکتور را ثبت نکرد.") };
   },
   findInvoice: (order) => ({
     method: "GET", path: `${holoo.host}/Invoice?type=1&date.from=${day(order)}&date.to=${day(order)}`, headers: { Authorization: "Bearer ••••••" },
@@ -68,8 +69,8 @@ const NO_DISCOUNTS = Object.fromEntries(
 const SEPIDAR_HEADERS = { GenerationVersion: "109", IntegrationID: "1042", ArbitraryCode: "••••••", EncArbitraryCode: "••••••", Authorization: "Bearer ••••••" };
 
 const sepidar: Driver = {
-  name: "سپیدار",
-  label: "سپیدار سیستم",
+  name: T("Sepidar", "سپیدار"),
+  label: T("Sepidar System", "سپیدار سیستم"),
   host: "http://192.168.1.10:7373/api",
   code: (id) => String(300 + id),
   createInvoice: (order, amounts) => ({
@@ -94,8 +95,8 @@ const sepidar: Driver = {
 };
 
 const rest: Driver = {
-  name: "نرم‌افزار حسابداری",
-  label: "وب‌سرویس اختصاصی REST",
+  name: T("the accounting software", "نرم‌افزار حسابداری"),
+  label: T("Custom REST service", "وب‌سرویس اختصاصی REST"),
   host: "https://erp.example",
   code: (id) => String(1000 + id),
   createInvoice: (order) => ({

@@ -23,7 +23,7 @@ test("the last pair is sold once and the other customer gets a choice", async ()
   const { variant, statuses, outcome } = await run("race");
   assert.deepEqual(statuses, [201, 409]);
   assert.deepEqual([variant.onHand, variant.reserved], [0, 0]);
-  assert.match(outcome.usual, /^۲ سفارش/);
+  assert.match(outcome.usual, /^2 orders/);
 });
 
 test("an outage delays an invoice but never loses it or books it twice", async () => {
@@ -87,7 +87,7 @@ test("a lost answer is looked up instead of booking a second invoice", async () 
     // The first invoice is booked, but its answer never arrives.
     shop.world.answer = (request) => (answer(request).status < 300 && request.path.includes("nvoice") && ++calls === 1 ? { status: 504, body: null } : answer(request));
 
-    await shop.buy([{ sku: "NEGIN-OLV-43", quantity: 1 }], { name: "علی", phone: "09500000002" });
+    await shop.buy([{ sku: "NEGIN-OLV-43", quantity: 1 }], { name: "Ali", phone: "09500000002" });
     shop.clock.setSpeed(60);
     await shop.until(() => shop.shop.orders.at(-1)!.status === "invoiced");
     assert.equal(shop.world.invoices.length, 1, driver);

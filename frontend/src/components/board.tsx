@@ -1,6 +1,7 @@
 import { useState, type CSSProperties, type ReactNode } from "react";
 import { Globe, ListOrdered, ShoppingBag, Store, Tags, WifiOff } from "lucide-react";
-import { fa, faDigits, fromNow, toman } from "../lib/format";
+import { comma, counted, fromNow, localDigits, money, num } from "../lib/format";
+import { T } from "../lib/lang";
 import { photo, shop, swatches, useNow, useShop } from "../shop";
 import { drivers } from "../sim/drivers";
 import type { Flight, Leg } from "../sim/runtime";
@@ -8,12 +9,12 @@ import type { ApiFailure, DriverName, ListingState, MessageView, VariantView } f
 import { Button, Chip, Choice, cn, Digits, stockTone, Switch, toneText, type Tone } from "./ui";
 
 const SLOTS = 10;
-const VISITOR = { name: "مشتری سایت", phone: "09500000004", address: "تبریز، خیابان ارتش، پلاک ۷" };
+const VISITOR = { name: T("Website Customer", "مشتری سایت"), phone: T("+98 950 000 0004", "09500000004"), address: T("7 Artesh Street, Tabriz", "تبریز، خیابان ارتش، پلاک ۷") };
 
 export const listingChip: Record<ListingState, { tone: Tone; text: string }> = {
-  synced: { tone: "ok", text: "همگام‌سازی شده" },
-  queued: { tone: "wait", text: "در صف انتظار" },
-  mismatch: { tone: "out", text: "ناهماهنگ" },
+  synced: { tone: "ok", text: T("Synced", "همگام‌سازی شده") },
+  queued: { tone: "wait", text: T("Waiting", "در صف انتظار") },
+  mismatch: { tone: "out", text: T("Out of sync", "ناهماهنگ") },
 };
 
 /** The same shoe in the three places a customer can meet it. */
@@ -22,7 +23,7 @@ export function Board({ sku, onSelect }: { sku: string; onSelect: (sku: string) 
   const variant = dashboard.variants.find((one) => one.sku === sku)!;
 
   return (
-    <section aria-label="یک کفش در سه جا" id="board" className="scroll-mt-4">
+    <section aria-label={T("One shoe in three places", "یک کفش در سه جا")} id="board" className="scroll-mt-4">
       <Picker variants={dashboard.variants} current={variant} onSelect={onSelect} />
       <div className="board mt-3">
         <ShopSide variant={variant} />
@@ -45,7 +46,7 @@ function Picker({ variants, current, onSelect }: { variants: VariantView[]; curr
 
   return (
     <div className="flex flex-wrap items-center gap-x-5 gap-y-3">
-      <div role="group" aria-label="انتخاب کفش" className="flex gap-2">
+      <div role="group" aria-label={T("Choose a shoe", "انتخاب کفش")} className="flex gap-2">
         {shoes.map((shoe) => (
           <button
             key={shoe.image}
@@ -59,8 +60,8 @@ function Picker({ variants, current, onSelect }: { variants: VariantView[]; curr
           </button>
         ))}
       </div>
-      <p className="min-w-0 text-base font-bold">{current.title}، {current.color}</p>
-      <div role="group" aria-label="انتخاب سایز" className="flex gap-1.5 sm:ms-auto">
+      <p className="min-w-0 text-base font-bold">{current.title}{comma}{current.color}</p>
+      <div role="group" aria-label={T("Choose a size", "انتخاب سایز")} className="flex gap-1.5 sm:ms-auto">
         {sizes.map((one) => {
           const pairs = books.get(one.sku) ?? 0;
           return (
@@ -71,8 +72,8 @@ function Picker({ variants, current, onSelect }: { variants: VariantView[]; curr
               onClick={() => onSelect(one.sku)}
               className="min-w-14 rounded-label border border-line bg-sheet px-2 py-1 text-center leading-5 transition-colors hover:bg-raised aria-pressed:border-ink aria-pressed:bg-ink aria-pressed:text-floor"
             >
-              <span className="block font-bold">{fa(Number(one.size))}</span>
-              <span className={cn("block text-xs", one.sku !== current.sku && toneText(stockTone(pairs)))}>{pairs > 0 ? `${fa(pairs)} جفت` : "ندارد"}</span>
+              <span className="block font-bold">{num(Number(one.size))}</span>
+              <span className={cn("block text-xs", one.sku !== current.sku && toneText(stockTone(pairs)))}>{pairs > 0 ? counted(pairs, "pair", "جفت") : T("None", "ندارد")}</span>
             </button>
           );
         })}
@@ -103,26 +104,26 @@ function ShopSide({ variant }: { variant: VariantView }) {
     <Place
       area="shop"
       icon={<Store size={20} aria-hidden />}
-      title="مغازه"
-      extra={<Switch on={online} onChange={(on) => void shop.setLine(on)}>{online ? "اینترنت وصل است" : "اینترنت قطع است"}</Switch>}
+      title={T("Store", "مغازه")}
+      extra={<Switch on={online} onChange={(on) => void shop.setLine(on)}>{online ? T("Internet is on", "اینترنت وصل است") : T("Internet is off", "اینترنت قطع است")}</Switch>}
     >
-      {!online && <p className="mb-2 text-[0.8125rem] leading-6 text-low">از حالا هر ثانیهٔ این صفحه، یک دقیقهٔ مغازه است.</p>}
-      <Shelf pairs={pairs} reserved={variant.reserved} size={variant.size} color={variant.color} />
+      {!online && <p className="mb-2 text-[0.8125rem] leading-6 text-low">{T("From now on, one second on this page is one minute in the store.", "از حالا هر ثانیهٔ این صفحه، یک دقیقهٔ مغازه است.")}</p>}
+      <Shelf pairs={pairs} reserved={variant.reserved} size={variant.size} image={variant.image} />
       <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1">
         <p className="flex items-center gap-2">
           <Digits value={pairs} className={cn("text-5xl font-extrabold", toneText(stockTone(pairs)))} />
-          جفت در قفسه
+          {T(pairs === 1 ? "pair on the shelf" : "pairs on the shelf", "جفت در قفسه")}
         </p>
-        {variant.reserved > 0 && <Chip tone="wait">{fa(variant.reserved)} جفت رزرو آنلاین</Chip>}
-        {unreported > 0 && <Chip tone="low">{fa(unreported)} فروش هنوز خبر داده نشده</Chip>}
+        {variant.reserved > 0 && <Chip tone="wait">{T(`${counted(variant.reserved, "pair", "جفت")} reserved online`, `${num(variant.reserved)} جفت رزرو آنلاین`)}</Chip>}
+        {unreported > 0 && <Chip tone="low">{T(`${counted(unreported, "sale", "فروش")} not reported yet`, `${num(unreported)} فروش هنوز خبر داده نشده`)}</Chip>}
       </div>
       <Button look="solid" disabled={pairs < 1} onClick={() => void shop.sell(variant.sku)} className="mt-3 flex-col gap-0 py-2 leading-6">
-        <span className="text-[0.9375rem]">ثبت فاکتور فروش حضوری در نرم‌افزار {drivers[driver].name}</span>
-        <span className="text-xs font-normal">(صدور فاکتور کفش سایز {fa(Number(variant.size))})</span>
+        <span className="text-[0.9375rem]">{T(`Record an in-store sale in ${drivers[driver].name}`, `ثبت فاکتور فروش حضوری در نرم‌افزار ${drivers[driver].name}`)}</span>
+        <span className="text-xs font-normal">{T(`(Invoices one pair, size ${variant.size})`, `(صدور فاکتور کفش سایز ${num(Number(variant.size))})`)}</span>
       </Button>
-      <p className="mt-4 mb-1.5 text-[0.8125rem] text-muted">این مغازه با کدام نرم‌افزار کار می‌کند؟</p>
+      <p className="mt-4 mb-1.5 text-[0.8125rem] text-muted">{T("Which software does this store use?", "این مغازه با کدام نرم‌افزار کار می‌کند؟")}</p>
       <Choice<DriverName>
-        label="نرم‌افزار حسابداری"
+        label={T("Accounting software", "نرم‌افزار حسابداری")}
         value={driver}
         onChange={(name) => shop.setDriver(name)}
         options={(["holoo", "sepidar", "rest"] as const).map((name) => ({ value: name, label: drivers[name].label }))}
@@ -131,21 +132,21 @@ function ShopSide({ variant }: { variant: VariantView }) {
   );
 }
 
-function Shelf({ pairs, reserved, size, color }: { pairs: number; reserved: number; size: string; color: string }) {
+function Shelf({ pairs, reserved, size, image }: { pairs: number; reserved: number; size: string; image: string }) {
   const box = (index: number) => (
     <div key={index} className="shoebox" data-full={index < pairs} data-reserved={index < pairs && index >= pairs - reserved}>
       <div>
         <b>
-          {index >= pairs - reserved && index < pairs ? "رزرو" : <><i style={{ background: swatches[color] }} />{fa(Number(size))}</>}
+          {index >= pairs - reserved && index < pairs ? T("Held", "رزرو") : <><i style={{ background: swatches[image] }} />{num(Number(size))}</>}
         </b>
       </div>
     </div>
   );
 
   return (
-    <div className="@container relative" role="img" aria-label={pairs > 0 ? `${fa(pairs)} جعبه در قفسه` : "قفسه خالی است"}>
+    <div className="@container relative" role="img" aria-label={pairs > 0 ? T(`${counted(pairs, "box", "جعبه", "boxes")} on the shelf`, `${num(pairs)} جعبه در قفسه`) : T("The shelf is empty", "قفسه خالی است")}>
       {[0, SLOTS / 2].map((from) => <div key={from} className="rack" data-spare={from > 0 && from >= pairs}>{Array.from({ length: SLOTS / 2 }, (_, index) => box(from + index))}</div>)}
-      {pairs > SLOTS && <p className="mt-1 text-[0.8125rem] text-muted">و {fa(pairs - SLOTS)} جفت دیگر</p>}
+      {pairs > SLOTS && <p className="mt-1 text-[0.8125rem] text-muted">{T(`and ${num(pairs - SLOTS)} more`, `و ${num(pairs - SLOTS)} جفت دیگر`)}</p>}
     </div>
   );
 }
@@ -154,7 +155,7 @@ function Pipe({ area, legs, flights, broken = false }: { area: string; legs: [Le
   return (
     <div aria-hidden className="pipe" style={{ gridArea: area }} data-broken={broken}>
       {broken && (
-        <span className="absolute inset-0 m-auto flex h-7 w-fit items-center gap-1 rounded-label bg-floor px-1.5 text-xs font-bold text-out"><WifiOff size={14} />قطع</span>
+        <span className="absolute inset-0 m-auto flex h-7 w-fit items-center gap-1 rounded-label bg-floor px-1.5 text-xs font-bold text-out"><WifiOff size={14} />{T("Offline", "قطع")}</span>
       )}
       {flights.filter((flight) => legs.includes(flight.leg)).map((flight) => (
         <span
@@ -174,28 +175,28 @@ function Hub({ messages }: { messages: MessageView[] }) {
   const { dashboard, journey, online } = useShop();
   const now = useNow();
   const waiting = messages.filter((message) => message.status === "pending" || message.status === "sending");
-  const place = { erp: drivers[dashboard.accounting.driver].name, site: "سایت", torob: "ترب" };
+  const place = { erp: drivers[dashboard.accounting.driver].name, site: T("the website", "سایت"), torob: T("Torob", "ترب") };
 
   return (
-    <Place area="hub" icon={<ListOrdered size={20} aria-hidden />} title="صف ارسال">
+    <Place area="hub" icon={<ListOrdered size={20} aria-hidden />} title={T("Outgoing queue", "صف ارسال")}>
       <p className="flex items-center gap-2 lg:mt-auto">
         <Digits value={waiting.length} className={cn("text-5xl font-extrabold", waiting.length > 0 ? "text-wait" : "text-muted")} />
-        {waiting.length > 0 ? "پیام در راه" : "همه‌چیز رسیده است"}
+        {waiting.length > 0 ? T(waiting.length === 1 ? "message on the way" : "messages on the way", "پیام در راه") : T("waiting; all delivered", "همه‌چیز رسیده است")}
       </p>
       <ul className="mt-2 space-y-1 text-[0.8125rem] leading-6 text-muted">
         {waiting.slice(0, 4).map((message) => (
           <li key={message.id} className="flex flex-wrap gap-x-2">
-            <span className="text-ink">{message.channel === "erp" ? "فاکتور برای" : "خبر به"} {place[message.channel]}</span>
-            {message.status === "sending" ? "در حال ارسال" : `تلاش بعدی: ${fromNow(message.next_attempt_at, now)}`}
+            <span className="text-ink">{message.channel === "erp" ? T("Invoice for", "فاکتور برای") : T("Update for", "خبر به")} {place[message.channel]}</span>
+            {message.status === "sending" ? T("Sending", "در حال ارسال") : T(`Next attempt ${fromNow(message.next_attempt_at, now)}`, `تلاش بعدی: ${fromNow(message.next_attempt_at, now)}`)}
           </li>
         ))}
-        {waiting.length > 4 && <li>و {fa(waiting.length - 4)} پیام دیگر</li>}
+        {waiting.length > 4 && <li>{T(`and ${num(waiting.length - 4)} more`, `و ${num(waiting.length - 4)} پیام دیگر`)}</li>}
       </ul>
       <p aria-live="polite" className="mt-3 min-h-12 border-t border-line pt-2 text-[0.8125rem] leading-6 text-muted lg:mb-auto">
-        {!online ? "مغازه جواب نمی‌دهد. پیامش در صف می‌ماند و گم نمی‌شود."
-          : !journey ? "یک فاکتور ثبت کنید تا مسیرش را ببینید."
-          : journey.tookMs === null || waiting.length > 0 ? "خبر تغییر در راه است."
-          : <span className="text-ok">هر سه جا در {faDigits((journey.tookMs / 1000).toFixed(1).replace(".", "٫"))} ثانیه یکی شد.</span>}
+        {!online ? T("The store is not responding. Its messages stay in the queue and are not lost.", "مغازه جواب نمی‌دهد. پیامش در صف می‌ماند و گم نمی‌شود.")
+          : !journey ? T("Record a sale to follow its path.", "یک فاکتور ثبت کنید تا مسیرش را ببینید.")
+          : journey.tookMs === null || waiting.length > 0 ? T("The update is on its way.", "خبر تغییر در راه است.")
+          : <span className="text-ok">{T(`All three places matched in ${(journey.tookMs / 1000).toFixed(1)} seconds.`, `هر سه جا در ${localDigits((journey.tookMs / 1000).toFixed(1).replace(".", "٫"))} ثانیه یکی شد.`)}</span>}
       </p>
     </Place>
   );
@@ -210,29 +211,31 @@ function SiteSide({ variant }: { variant: VariantView }) {
     setBusy(true);
     const answer = await shop.buy([{ sku: variant.sku, quantity: 1 }], VISITOR);
     const failure = answer.body as ApiFailure;
-    const sizes = (failure.other_sizes ?? []).map((size) => fa(Number(size))).join("، ");
+    const sizes = (failure.other_sizes ?? []).map((size) => num(Number(size))).join(comma);
 
     setBusy(false);
     setNotice(answer.status === 201
-      ? { tone: "ok", text: "سفارش ثبت شد؛ فاکتورش در بخش «سفارش و فاکتور» است." }
-      : { tone: "out", text: `${failure.message}${sizes && ` سایزهای موجود: ${sizes}`}` });
+      ? { tone: "ok", text: T("Order placed. Its invoice is under “Orders and invoices.”", "سفارش ثبت شد؛ فاکتورش در بخش «سفارش و فاکتور» است.") }
+      : { tone: "out", text: `${failure.message}${sizes && T(` Available sizes: ${sizes}`, ` سایزهای موجود: ${sizes}`)}` });
   };
 
   return (
-    <Place area="site" icon={<Globe size={20} aria-hidden />} title="سایت" extra={<Chip tone={listingChip[state].tone}>{listingChip[state].text}</Chip>}>
+    <Place area="site" icon={<Globe size={20} aria-hidden />} title={T("Website", "سایت")} extra={<Chip tone={listingChip[state].tone}>{listingChip[state].text}</Chip>}>
       <div className="flex flex-col gap-3 sm:flex-row">
         <img src={photo(variant.image)} alt={`${variant.title} ${variant.color}`} className="aspect-4/3 w-full rounded-label object-cover sm:aspect-square sm:w-28" />
         <div className="min-w-0 leading-7">
-          <p className="font-semibold">{variant.title}، سایز {fa(Number(variant.size))}</p>
-          <p className="font-extrabold">{toman(price)}</p>
+          <p className="font-semibold">{T(`${variant.title}, size ${variant.size}`, `${variant.title}، سایز ${num(Number(variant.size))}`)}</p>
+          <p className="font-extrabold">{money(price)}</p>
           <p className={cn("font-semibold", toneText(stockTone(stock)))}>
-            {stock === 0 ? "ناموجود در انبار" : stock <= 2 ? `فقط ${fa(stock)} جفت مانده` : `${fa(stock)} جفت موجود است`}
+            {stock === 0 ? T("Out of stock", "ناموجود در انبار")
+              : stock <= 2 ? T(`Only ${counted(stock, "pair", "جفت")} left`, `فقط ${num(stock)} جفت مانده`)
+              : T(`${num(stock)} pairs in stock`, `${num(stock)} جفت موجود است`)}
           </p>
         </div>
       </div>
-      {variant.held_back > 0 && <p className="mt-2 text-[0.8125rem] leading-6 text-low">مغازه جواب نمی‌دهد، پس یک جفت از هر سایز احتیاطی کنار مانده است.</p>}
+      {variant.held_back > 0 && <p className="mt-2 text-[0.8125rem] leading-6 text-low">{T("The store is not responding, so one pair of each size is held back as a precaution.", "مغازه جواب نمی‌دهد، پس یک جفت از هر سایز احتیاطی کنار مانده است.")}</p>}
       <Button className="mt-3" disabled={busy || stock === 0} onClick={() => void buy()}>
-        <ShoppingBag size={17} aria-hidden />{stock === 0 ? "ناموجود در انبار" : "خرید همین سایز"}
+        <ShoppingBag size={17} aria-hidden />{stock === 0 ? T("Out of stock", "ناموجود در انبار") : T("Buy this size", "خرید همین سایز")}
       </Button>
       <p aria-live="polite" className={cn("text-[0.8125rem] leading-6", notice ? "mt-2" : false, notice ? toneText(notice.tone) : false)}>{notice?.text}</p>
     </Place>
@@ -241,23 +244,23 @@ function SiteSide({ variant }: { variant: VariantView }) {
 
 function TorobSide({ variant }: { variant: VariantView }) {
   const { stock, price, state } = variant.channels.torob;
-  const chip = state === "queued" ? { tone: "wait" as const, text: "در صف ترب" } : listingChip[state];
+  const chip = state === "queued" ? { tone: "wait" as const, text: T("Waiting for Torob", "در صف ترب") } : listingChip[state];
   const rows = [
-    { name: "کفش رهسپار", price, available: stock > 0, ours: true },
-    { name: "فروشگاه دیگر", price: shop.competitor(variant.image), available: true, ours: false },
+    { name: T("Rahsepar Shoes", "کفش رهسپار"), price, available: stock > 0, ours: true },
+    { name: T("Another store", "فروشگاه دیگر"), price: shop.competitor(variant.image), available: true, ours: false },
   ].sort((a, b) => Number(b.available) - Number(a.available) || a.price - b.price);
 
   return (
-    <Place area="torob" icon={<Tags size={20} aria-hidden />} title="ترب" extra={<Chip tone={chip.tone}>{chip.text}</Chip>}>
+    <Place area="torob" icon={<Tags size={20} aria-hidden />} title={T("Torob", "ترب")} extra={<Chip tone={chip.tone}>{chip.text}</Chip>}>
       <ul className="divide-y divide-line">
         {rows.map((row) => (
           <li key={row.name} className={cn("flex flex-wrap items-baseline justify-between gap-x-3 py-2 leading-7", !row.ours && "text-muted")}>
             <span className={cn(row.ours && "font-bold")}>{row.name}</span>
-            {row.available ? <span className="font-semibold">{toman(row.price)}</span> : <span className="font-semibold text-out">ناموجود</span>}
+            {row.available ? <span className="font-semibold">{money(row.price)}</span> : <span className="font-semibold text-out">{T("Unavailable", "ناموجود")}</span>}
           </li>
         ))}
       </ul>
-      <p className="mt-1 text-xs leading-5 text-muted">قیمت فروشگاه دیگر ساختگی است.</p>
+      <p className="mt-1 text-xs leading-5 text-muted">{T("The other store’s price is made up.", "قیمت فروشگاه دیگر ساختگی است.")}</p>
     </Place>
   );
 }

@@ -1,0 +1,22 @@
+{
+    "Holoo did not book the invoice.": "هلو فاکتور را ثبت نکرد.",
+    "Holoo’s web service refused the login.": "ورود به وب‌سرویس هلو پذیرفته نشد.",
+    "No response: :error": "پاسخی نرسید: :error",
+    "This item has not been created on the website yet.": "این کالا هنوز در سایت ساخته نشده است.",
+    "The new price is exactly ten times or one tenth of the current price. A zero was probably added or dropped, or rials and tomans were mixed up.": "قیمت جدید دقیقاً ده برابر یا یک‌دهم قیمت فعلی است. احتمالاً ریال و تومان جابه‌جا شده یا یک صفر کم و زیاد است.",
+    "The new price is below the minimum margin.": "قیمت جدید از کف سود تعیین‌شده پایین‌تر است.",
+    "The new price differs from the current price by more than the allowed limit.": "اختلاف قیمت جدید با قیمت فعلی از حد مجاز بیشتر است.",
+    "The price has changed. Please review the new total and confirm again.": "قیمت عوض شده است. لطفاً مبلغ جدید را ببینید و دوباره تأیید کنید.",
+    "This key has already been used for another order.": "این شناسه قبلاً برای سفارش دیگری استفاده شده است.",
+    "This order has already been invoiced. Record a sales return in the accounting software instead.": "فاکتور این سفارش صادر شده است. باید در نرم‌افزار حسابداری «برگشت از فروش» ثبت شود.",
+    "This order is being invoiced right now. Please try again in a few seconds.": "فاکتور این سفارش همین الان در حال ثبت است. چند ثانیهٔ دیگر دوباره امتحان کنید.",
+    "This price has already been approved or rejected.": "دربارهٔ این قیمت قبلاً تصمیم گرفته شده است.",
+    ":item, sold out a moment ago.": "«:item» چند لحظه پیش تمام شد.",
+    "Color": "رنگ",
+    "Size": "سایز",
+    "The request signature is not valid.": "امضای درخواست معتبر نیست.",
+    "The Idempotency-Key header is required.": "سرآیند Idempotency-Key لازم است.",
+    "Enter a mobile number with its country code, such as +1 202 555 0123.": "شمارهٔ موبایل باید ۱۱ رقم باشد و با ۰۹ شروع شود.",
+    "Item not found.": "این کالا پیدا نشد.",
+    ":title, :color, size :size": ":title :color سایز :size"
+}

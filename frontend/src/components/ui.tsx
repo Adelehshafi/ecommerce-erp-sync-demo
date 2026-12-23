@@ -1,7 +1,8 @@
 import { useEffect, useRef, type ButtonHTMLAttributes, type KeyboardEvent, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { X } from "lucide-react";
-import { fa } from "../lib/format";
+import { DIGITS, num } from "../lib/format";
+import { getLang, T } from "../lib/lang";
 
 export const cn = (...names: (string | false | undefined)[]): string => names.filter(Boolean).join(" ");
 
@@ -54,15 +55,15 @@ export function Digits({ value, className }: { value: number; className?: string
 
   return (
     <span className={cn("inline-block", className)}>
-      <span className="sr-only">{fa(value)}</span>
+      <span className="sr-only">{num(value)}</span>
       <span aria-hidden dir="ltr" className="inline-flex">
         {value < 0 && "−"}
         {[...digits].map((digit, index) => (
           <span key={digits.length - index} className="digit">
             {/* The digit itself gives the width, so a narrow "۱" leaves no gap. */}
-            <b className="invisible font-[inherit]">{fa(Number(digit))}</b>
+            <b className="invisible font-[inherit]">{num(Number(digit))}</b>
             <span style={{ transform: `translateY(${Number(digit) * -10}%)` }}>
-              {[..."۰۱۲۳۴۵۶۷۸۹"].map((one) => <span key={one}>{one}</span>)}
+              {[...DIGITS].map((one) => <span key={one}>{one}</span>)}
             </span>
           </span>
         ))}
@@ -129,7 +130,7 @@ export function Dialog({ title, onClose, children, wide, actions }: { title: str
       <header className="no-print sticky top-0 z-10 flex items-center gap-2 border-b border-line bg-sheet px-4 py-2.5">
         <h2 className="me-auto text-base font-bold">{title}</h2>
         {actions}
-        <Button look="quiet" small onClick={onClose} aria-label="بستن" className="px-2"><X size={18} aria-hidden /></Button>
+        <Button look="quiet" small onClick={onClose} aria-label={T("Close", "بستن")} className="px-2"><X size={18} aria-hidden /></Button>
       </header>
       {children}
     </dialog>,
@@ -147,12 +148,13 @@ interface TabsProps<T extends string> {
 
 export function Tabs<T extends string>({ label, value, tabs, onChange, className }: TabsProps<T>) {
   const move = (event: KeyboardEvent): void => {
-    // The page runs from right to left, so the left arrow means "next".
-    const step = event.key === "ArrowLeft" ? 1 : event.key === "ArrowRight" ? -1 : 0;
+    // Persian runs from right to left, so there the left arrow means "next".
+    const [next, previous] = getLang() === "fa" ? ["ArrowLeft", "ArrowRight"] : ["ArrowRight", "ArrowLeft"];
+    const step = event.key === next ? 1 : event.key === previous ? -1 : 0;
     if (step === 0) return;
-    const next = tabs[(tabs.findIndex((tab) => tab.id === value) + step + tabs.length) % tabs.length].id;
-    onChange(next);
-    document.getElementById(`tab-${next}`)?.focus();
+    const target = tabs[(tabs.findIndex((tab) => tab.id === value) + step + tabs.length) % tabs.length].id;
+    onChange(target);
+    document.getElementById(`tab-${target}`)?.focus();
   };
 
   return (
@@ -170,7 +172,7 @@ export function Tabs<T extends string>({ label, value, tabs, onChange, className
           className="flex min-h-11 shrink-0 items-center gap-2 border-b-2 border-transparent px-3 text-sm font-semibold whitespace-nowrap text-muted transition-colors -outline-offset-2 hover:text-ink aria-selected:border-ink aria-selected:text-ink"
         >
           {tab.label}
-          {!!tab.count && <span className="rounded-label bg-out/14 px-1.5 text-xs leading-5 text-out">{fa(tab.count)}</span>}
+          {!!tab.count && <span className="rounded-label bg-out/14 px-1.5 text-xs leading-5 text-out">{num(tab.count)}</span>}
         </button>
       ))}
     </div>

@@ -1,13 +1,14 @@
 import { useEffect, useRef, useState, type KeyboardEvent } from "react";
 import { ArrowDownLeft, ArrowUpRight, ChevronDown, Code2, Play, SquareTerminal, X } from "lucide-react";
-import { clockWithSeconds, fa } from "../lib/format";
+import { clockWithSeconds, num } from "../lib/format";
+import { T } from "../lib/lang";
 import { samples } from "../lib/samples";
 import { shop, useShop } from "../shop";
 import type { Exchange, Party } from "../sim/runtime";
 import { scenarios, type Outcome, type Scenario } from "../sim/scenarios";
 import { Block, Button, Choice, cn, inputStyle, statusTone, stockTone, tabPanel, Tabs, toneText } from "./ui";
 
-const TITLE = "کنسول شبیه‌ساز وب‌سرویس، صف و لاگ خطاها";
+const TITLE = T("Web service simulator, queue, and error log", "کنسول شبیه‌ساز وب‌سرویس، صف و لاگ خطاها");
 type Tab = "scenarios" | "log";
 
 interface Run {
@@ -18,7 +19,7 @@ interface Run {
 }
 
 const meaning: Record<number, string> = {
-  200: "انجام شد", 201: "ساخته شد", 202: "پذیرفته شد", 400: "درخواست ناقص", 401: "امضا نامعتبر", 409: "تداخل", 422: "نگه داشته شد", 504: "مغازه جواب نداد",
+  200: T("Done", "انجام شد"), 201: T("Created", "ساخته شد"), 202: T("Accepted", "پذیرفته شد"), 400: T("Bad request", "درخواست ناقص"), 401: T("Invalid signature", "امضا نامعتبر"), 409: T("Conflict", "تداخل"), 422: T("Not accepted", "نگه داشته شد"), 504: T("No answer from the store", "مغازه جواب نداد"),
 };
 
 function Status({ code }: { code: number }) {
@@ -72,10 +73,10 @@ export function Console({ selected, onSelect, onShowCode }: ConsoleProps) {
           value={tab}
           onChange={setTab}
           className="min-w-0 flex-1"
-          tabs={[{ id: "scenarios", label: "سناریوهای خطا" }, { id: "log", label: "لاگ زنده" }]}
+          tabs={[{ id: "scenarios", label: T("Failure scenarios", "سناریوهای خطا") }, { id: "log", label: T("Live log", "لاگ زنده") }]}
         />
         <Places sku={selected} />
-        <Button look="quiet" small autoFocus onClick={() => setOpen(false)} aria-label="بستن کنسول" className="px-2"><X size={18} aria-hidden /></Button>
+        <Button look="quiet" small autoFocus onClick={() => setOpen(false)} aria-label={T("Close console", "بستن کنسول")} className="px-2"><X size={18} aria-hidden /></Button>
       </div>
       <div {...tabPanel(tab)} className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
         {tab === "scenarios" && <Scenarios run={run} onStart={(scenario) => void start(scenario)} onShowCode={(sample) => { setOpen(false); onShowCode(sample); }} />}
@@ -93,10 +94,10 @@ function Places({ sku }: { sku: string }) {
 
   return (
     <dl className="order-last flex basis-full items-center gap-5 px-2 pb-1.5 text-[0.8125rem] sm:order-none sm:basis-auto sm:px-3 sm:pb-0">
-      {[["قفسه", pairs], ["سایت", channels.site.stock]].map(([name, value]) => (
-        <div key={name} className="flex gap-1.5"><dt className="text-muted">{name}</dt><dd className={cn("font-extrabold", toneText(stockTone(Number(value))))}>{fa(Number(value))}</dd></div>
+      {[[T("Shelf", "قفسه"), pairs], [T("Website", "سایت"), channels.site.stock]].map(([name, value]) => (
+        <div key={name} className="flex gap-1.5"><dt className="text-muted">{name}</dt><dd className={cn("font-extrabold", toneText(stockTone(Number(value))))}>{num(Number(value))}</dd></div>
       ))}
-      <div className="flex gap-1.5"><dt className="text-muted">ترب</dt><dd className={cn("font-extrabold", toneText(channels.torob.stock > 0 ? "ok" : "out"))}>{channels.torob.stock > 0 ? "موجود" : "ناموجود"}</dd></div>
+      <div className="flex gap-1.5"><dt className="text-muted">{T("Torob", "ترب")}</dt><dd className={cn("font-extrabold", toneText(channels.torob.stock > 0 ? "ok" : "out"))}>{channels.torob.stock > 0 ? T("Available", "موجود") : T("Unavailable", "ناموجود")}</dd></div>
     </dl>
   );
 }
@@ -117,7 +118,7 @@ function Scenarios({ run, onStart, onShowCode }: { run: Run | null; onStart: (sc
   return (
     <div className="grid lg:h-full lg:grid-cols-[22rem_minmax(0,1fr)]">
       <div className="p-3 pb-0 lg:hidden">
-        <select aria-label="سناریو" value={id} onChange={(event) => setId(event.target.value)} className={inputStyle}>
+        <select aria-label={T("Scenario", "سناریو")} value={id} onChange={(event) => setId(event.target.value)} className={inputStyle}>
           {scenarios.map((one) => <option key={one.id} value={one.id}>{one.title}</option>)}
         </select>
       </div>
@@ -132,7 +133,7 @@ function Scenarios({ run, onStart, onShowCode }: { run: Run | null; onStart: (sc
       <div className="min-w-0 p-3 sm:p-4 lg:overflow-y-auto">
         <div className="flex flex-wrap items-center gap-3">
           <p className="min-w-0 flex-1 basis-60 font-semibold">{scenario.problem}</p>
-          <Button look="solid" disabled={isBusy} onClick={() => onStart(scenario)}><Play size={16} aria-hidden />{mine?.state === "running" ? "در حال اجرا" : mine ? "دوباره اجرا کن" : "اجرا کن"}</Button>
+          <Button look="solid" disabled={isBusy} onClick={() => onStart(scenario)}><Play size={16} aria-hidden />{mine?.state === "running" ? T("Running", "در حال اجرا") : mine ? T("Run again", "دوباره اجرا کن") : T("Run", "اجرا کن")}</Button>
         </div>
 
         <ol aria-live="polite" className="mt-3 space-y-1.5">
@@ -144,21 +145,21 @@ function Scenarios({ run, onStart, onShowCode }: { run: Run | null; onStart: (sc
           ))}
         </ol>
 
-        {mine?.state === "failed" && <p className="mt-3 text-low">این بار نیمه‌کاره ماند، چون وسط کار موجودی عوض شد. دوباره اجرا کنید.</p>}
+        {mine?.state === "failed" && <p className="mt-3 text-low">{T("This run stopped halfway because the stock changed in the middle of it. Please run it again.", "این بار نیمه‌کاره ماند، چون وسط کار موجودی عوض شد. دوباره اجرا کنید.")}</p>}
         {mine?.outcome && (
           <dl className="rise mt-4 grid gap-3 md:grid-cols-2">
-            <div className="rounded-label bg-out/10 p-3"><dt className="font-bold text-out">با کد معمول</dt><dd className="leading-7">{mine.outcome.usual}</dd></div>
-            <div className="rounded-label bg-ok/10 p-3"><dt className="font-bold text-ok">با این سامانه</dt><dd className="leading-7">{mine.outcome.here}</dd></div>
+            <div className="rounded-label bg-out/10 p-3"><dt className="font-bold text-out">{T("With the usual code", "با کد معمول")}</dt><dd className="leading-7">{mine.outcome.usual}</dd></div>
+            <div className="rounded-label bg-ok/10 p-3"><dt className="font-bold text-ok">{T("With this system", "با این سامانه")}</dt><dd className="leading-7">{mine.outcome.here}</dd></div>
           </dl>
         )}
-        {mine?.outcome && sample && <Button small className="mt-3" onClick={() => onShowCode(sample.id)}><Code2 size={16} aria-hidden />کد لاراول این خطا، قبل و بعد</Button>}
+        {mine?.outcome && sample && <Button small className="mt-3" onClick={() => onShowCode(sample.id)}><Code2 size={16} aria-hidden />{T("Laravel code for this failure, before and after", "کد لاراول این خطا، قبل و بعد")}</Button>}
         <div ref={end} />
       </div>
     </div>
   );
 }
 
-const partyName: Record<Party, string> = { shop: "مغازه", site: "سایت", torob: "ترب", panel: "پنل مدیر" };
+const partyName: Record<Party, string> = { shop: T("Store", "مغازه"), site: T("Website", "سایت"), torob: T("Torob", "ترب"), panel: T("Admin", "پنل مدیر") };
 
 function Log() {
   const { exchanges } = useShop();
@@ -169,23 +170,23 @@ function Log() {
   return (
     <div>
       <div className="flex flex-wrap items-center gap-3 px-3 py-2 sm:px-4">
-        <Choice label="نمایش لاگ" value={onlyErrors} onChange={setOnlyErrors} options={[{ value: "all", label: "همه" }, { value: "errors", label: "فقط خطاها" }]} />
-        <p className="text-[0.8125rem] text-muted">زمان پاسخ‌ها شبیه‌سازی است. روی هر ردیف بزنید تا JSON را ببینید.</p>
+        <Choice label={T("Show in the log", "نمایش لاگ")} value={onlyErrors} onChange={setOnlyErrors} options={[{ value: "all", label: T("All", "همه") }, { value: "errors", label: T("Errors only", "فقط خطاها") }]} />
+        <p className="text-[0.8125rem] text-muted">{T("Response times are simulated. Select a row to see its JSON.", "زمان پاسخ‌ها شبیه‌سازی است. روی هر ردیف بزنید تا JSON را ببینید.")}{T(" Amounts in the JSON are in Iranian rials, or in tomans (10 rials) for the website and Torob.", "")}</p>
       </div>
-      {visible.length === 0 && <p className="px-4 py-6 text-muted">{onlyErrors === "all" ? "هنوز درخواستی رد و بدل نشده است. یک فاکتور ثبت کنید." : "خطایی ثبت نشده است. یکی از سناریوها را اجرا کنید."}</p>}
+      {visible.length === 0 && <p className="px-4 py-6 text-muted">{onlyErrors === "all" ? T("No requests yet. Record a sale.", "هنوز درخواستی رد و بدل نشده است. یک فاکتور ثبت کنید.") : T("No errors yet. Run one of the scenarios.", "خطایی ثبت نشده است. یکی از سناریوها را اجرا کنید.")}</p>}
       <ul className="divide-y divide-line/60 border-t border-line">
         {visible.map((one) => (
           <li key={one.id}>
             <button type="button" aria-expanded={openId === one.id} onClick={() => setOpenId(openId === one.id ? null : one.id)} className="flex w-full flex-wrap items-center gap-x-4 gap-y-0.5 px-3 py-2 text-start -outline-offset-2 hover:bg-raised sm:px-4">
               <ChevronDown size={15} aria-hidden className={cn("shrink-0 text-muted transition-transform", openId === one.id && "rotate-180")} />
               <span className="text-[0.8125rem] text-muted">{clockWithSeconds(one.at)}</span>
-              <span className="flex w-20 items-center gap-1 text-[0.8125rem] font-semibold">
+              <span className="flex w-28 items-center gap-1 text-[0.8125rem] font-semibold">
                 {one.direction === "in" ? <ArrowDownLeft size={14} aria-hidden className="text-muted" /> : <ArrowUpRight size={14} aria-hidden className="text-muted" />}
-                {one.direction === "in" ? "از" : "به"} {partyName[one.party]}
+                {one.direction === "in" ? T("From", "از") : T("To", "به")} {partyName[one.party]}
               </span>
-              <bdi dir="ltr" className="order-last min-w-0 basis-full truncate text-end font-mono text-xs sm:order-none sm:flex-1 sm:basis-40">{one.request.method} {one.request.path.replace(/^https?:\/\/[^/]+/, "")}</bdi>
+              <bdi dir="ltr" className="order-last min-w-0 basis-full truncate font-mono rtl:text-end text-xs sm:order-none sm:flex-1 sm:basis-40">{one.request.method} {one.request.path.replace(/^https?:\/\/[^/]+/, "")}</bdi>
               <Status code={one.response.status} />
-              <span className="ms-auto text-[0.8125rem] text-muted sm:ms-0">{fa(one.ms)} میلی‌ثانیه</span>
+              <span className="ms-auto text-[0.8125rem] text-muted sm:ms-0">{T(`${num(one.ms)} ms`, `${num(one.ms)} میلی‌ثانیه`)}</span>
             </button>
             {openId === one.id && <Details {...one} />}
           </li>
@@ -201,8 +202,8 @@ function Details({ request, response }: Exchange) {
 
   return (
     <div className="grid gap-3 bg-raised px-3 py-3 sm:px-4 md:grid-cols-2">
-      <Block title="درخواست">{[`${request.method} ${request.path}`, headers, json(request.body)].filter(Boolean).join("\n\n")}</Block>
-      <Block title="پاسخ">{json(response.body) || "پاسخی نرسید."}</Block>
+      <Block title={T("Request", "درخواست")}>{[`${request.method} ${request.path}`, headers, json(request.body)].filter(Boolean).join("\n\n")}</Block>
+      <Block title={T("Response", "پاسخ")}>{json(response.body) || T("No response.", "پاسخی نرسید.")}</Block>
     </div>
   );
 }

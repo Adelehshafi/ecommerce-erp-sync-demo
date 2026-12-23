@@ -69,7 +69,7 @@ return [
     ],
 
     'seller' => [
-        'name' => 'کفش رهسپار (فروشگاه نمونه)',
+        'name' => env('SELLER_NAME', 'Rahsepar Shoes (sample store)'),
         // Six characters issued by the tax portal. This one is a placeholder.
         'tax_memory_id' => env('TAX_MEMORY_ID', 'A00000'),
     ],

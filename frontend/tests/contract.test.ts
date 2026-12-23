@@ -16,7 +16,7 @@ function shape(value: unknown): unknown {
   return typeof value === "boolean" ? "bool" : typeof value;
 }
 
-const customer = { name: "علی", phone: "09500000002", address: "تهران" };
+const customer = { name: "Ali", phone: "09500000002", address: "Tehran" };
 
 test("the simulator speaks the same JSON as Laravel", async () => {
   const seen = new Set<string>();

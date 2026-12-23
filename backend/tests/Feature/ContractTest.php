@@ -42,8 +42,8 @@ class ContractTest extends TestCase
     private function collectAnswers(): void
     {
         $shoe = $this->variant(['on_hand' => 5]);
-        $last = $this->variant(['on_hand' => 1, 'color' => 'مشکی']);
-        $this->variant(['on_hand' => 3, 'color' => 'مشکی', 'size' => '43']);
+        $last = $this->variant(['on_hand' => 1, 'color' => 'Black']);
+        $this->variant(['on_hand' => 3, 'color' => 'Black', 'size' => '43']);
 
         $order = $this->keep('POST /api/orders', $this->buy([$shoe->sku => 1], key: 'one'));
         $this->keep('POST /api/orders', $this->buy([$shoe->sku => 1], key: 'one'));
@@ -64,7 +64,7 @@ class ContractTest extends TestCase
         $this->keep('GET /api/dashboard', $this->getJson('/api/dashboard'));
         $this->keep('POST /api/price-holds/{id}/decision', $this->postJson('/api/price-holds/'.PriceHold::query()->sole()->id.'/decision', ['approve' => true]));
 
-        $this->world['accounting'] = fn () => Http::response(['message' => 'کد کالا معتبر نیست'], 422);
+        $this->world['accounting'] = fn () => Http::response(['message' => 'Invalid item code'], 422);
         $waiting = $this->buy([$shoe->sku => 1])->json('number');
         $this->asManager();
         $message = collect($this->getJson('/api/dashboard')->json('messages'))->firstWhere('subject', $waiting)['id'];

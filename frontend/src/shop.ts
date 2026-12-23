@@ -22,4 +22,7 @@ const photos = import.meta.glob<string>("./photos/*.webp", { eager: true, query:
 
 export const photo = (image: string): string => photos[`./photos/${image.replace(/\.jpg$/, ".webp")}`];
 
-export const swatches: Record<string, string> = { سفید: "#fbfaf6", عسلی: "#b0642a", سرمه‌ای: "#2f4d97", قهوه‌ای: "#46302a", زیتونی: "#4c5c2c" };
+/** The dot on each box, by photo, because color names depend on the language. */
+export const swatches: Record<string, string> = {
+  "rahsepar-white.jpg": "#fbfaf6", "rahsepar-tan.jpg": "#b0642a", "sahel-navy.jpg": "#2f4d97", "alborz-brown.jpg": "#46302a", "negin-olive.jpg": "#4c5c2c",
+};
