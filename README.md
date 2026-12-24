@@ -84,3 +84,7 @@ For the front end, run `npm install` and `npm run dev` inside `frontend/`.
 [Meridian Wholesale](https://adelehshafi.github.io/meridian-wholesale/) covers B2B ordering. [Villa Booking](https://adelehshafi.github.io/villa-booking-demo/) covers booking conflicts, also with a Laravel back end.
 
 To discuss a similar project, see [github.com/Adelehshafi](https://github.com/Adelehshafi).
+
+## License
+
+The code is available under the [MIT License](LICENSE). Photos and fonts keep their own licenses.
