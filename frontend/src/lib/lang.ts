@@ -4,19 +4,26 @@
  */
 export type Lang = "en" | "fa";
 
-const STORAGE_KEY = "omnisync-lang";
+export const LANG_KEY = "omnisync-lang";
 const current: Lang = globalThis.document?.documentElement.lang === "fa" ? "fa" : "en";
+
+/** Every text that was asked for, by its form in the other language. */
+const translations = new Map<string, string>();
+const ENOUGH = 6000;
 
 export const getLang = (): Lang => current;
 
 /** The text for the language of the page. */
-export const T = (en: string, fa: string): string => (current === "fa" ? fa : en);
+export const T = (en: string, fa: string): string => {
+  const [mine, other] = current === "fa" ? [fa, en] : [en, fa];
+  if (other && translations.size < ENOUGH) translations.set(other, mine);
+  return mine;
+};
 
-/** Remembers the other language and opens the page in it. */
-export function switchLang(): void {
-  const next = T("fa", "en");
-  try { localStorage.setItem(STORAGE_KEY, next); } catch { /* The address below still carries the choice. */ }
-  const url = new URL(location.href);
-  url.searchParams.set("lang", next);
-  location.replace(url);
+/** Texts inside saved data, such as names and error messages, in the language of the page. */
+export function retell<V>(value: V): V {
+  if (typeof value === "string") return (translations.get(value) ?? value) as V;
+  if (Array.isArray(value)) return value.map(retell) as V;
+  if (value === null || typeof value !== "object") return value;
+  return Object.fromEntries(Object.entries(value).map(([key, item]) => [key, retell(item)])) as V;
 }

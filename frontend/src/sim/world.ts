@@ -24,6 +24,8 @@ export class World {
   /** Facts the bridge program next to the accounting software could not send yet. */
   waiting: AccountingEvent[] = [];
   readonly invoices: BookedInvoice[] = [];
+  /** How many of the next website updates are answered with "too many requests". */
+  throttled = 0;
   private sequence = 0;
   private lastInvoice: Record<DriverName, number> = { holoo: 2040, sepidar: 5520, rest: 1040 };
 
@@ -59,6 +61,10 @@ export class World {
   /** The other end of every request that our service sends. */
   answer(request: HttpRequest): HttpResponse {
     if (request.path.includes("/variations/batch")) {
+      if (this.throttled > 0) {
+        this.throttled -= 1;
+        return { status: 429, headers: { "Retry-After": "120" }, body: { code: "rate_limited", message: "Too many requests" } };
+      }
       return { status: 200, body: { update: (request.body as { update: { id: number }[] }).update.map(({ id }) => ({ id })) } };
     }
 
@@ -70,6 +76,16 @@ export class World {
 
   code(sku: string): string {
     return this.shop.variant(sku).codes[this.shop.driver];
+  }
+
+  save() {
+    return { online: this.online, books: [...this.books], waiting: this.waiting, invoices: this.invoices, sequence: this.sequence, lastInvoice: this.lastInvoice };
+  }
+
+  load({ books, invoices, ...rest }: ReturnType<World["save"]>): void {
+    Object.assign(this, rest);
+    books.forEach(([sku, pairs]) => this.books.set(sku, pairs));
+    this.invoices.splice(0, Infinity, ...invoices);
   }
 
   private book(request: HttpRequest): HttpResponse {

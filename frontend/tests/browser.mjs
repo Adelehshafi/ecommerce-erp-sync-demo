@@ -25,8 +25,8 @@ async function visit({ hash = "", search = "", ...options } = {}) {
 }
 
 const tab = (page, name) => page.getByRole("tab", { name }).click();
-const openConsole = (page) => page.getByRole("button", { name: "Web service simulator, queue, and error log" }).click();
-const tabs = ["Stock", "Prices and Torob", "Orders and invoices", "Queue and errors", "Code before and after"];
+const openConsole = (page) => page.getByRole("button", { name: "System & Security Inspector" }).click();
+const tabs = ["Stock", "Prices and Google Shopping", "Orders and invoices", "Queue and errors", "Code before and after"];
 
 /** Text whose contrast with what is really behind it is below WCAG AA. */
 const lowContrast = () => {
@@ -77,7 +77,7 @@ const checks = {
         assert.ok(extra <= 0, `${name} is ${extra}px too wide at ${width}px`);
       }
       await openConsole(page);
-      for (const name of ["Live log", "Failure scenarios"]) {
+      for (const name of ["Live API trace", "Code diff", "Live self-audit", "Failure simulator"]) {
         await tab(page, name);
         const wide = await page.locator(".console [role=tabpanel]").evaluate((panel) => panel.scrollWidth - panel.clientWidth);
         assert.ok(wide <= 0, `${name} is ${wide}px too wide at ${width}px`);
@@ -86,21 +86,21 @@ const checks = {
     }
   },
 
-  async "a sale in the shop reaches the site and Torob"() {
+  async "a sale in the shop reaches the site and Google Shopping"() {
     const page = await visit();
-    await page.getByRole("button", { name: "Record an in-store sale in Holoo" }).click();
+    await page.getByRole("button", { name: "Record an in-store sale in QuickBooks" }).click();
     await page.getByText(/All three places matched in .* seconds/).waitFor();
     assert.ok(await page.getByRole("button", { name: "Out of stock" }).isDisabled());
     await page.getByRole("button", { name: "Fix all with one click" }).click();
     await page.getByText(/listings? do(es)? not match the store/).waitFor({ state: "detached" });
-    for (const [label, name] of [["Sepidar System", "Sepidar"], ["Custom REST service", "the accounting software"]]) {
+    for (const [label, name] of [["NetSuite", "NetSuite"], ["Square or custom REST", "the accounting software"]]) {
       await page.getByRole("radio", { name: label }).check();
       await page.getByRole("button", { name: `Record an in-store sale in ${name}` }).waitFor();
     }
   },
 
-  ...Object.fromEntries([["race", "outage"], ["duplicate", "price", "twice"], ["late", "forged", "unknown"]].map((ids) => [`scenarios ${ids.join(", ")}`, async () => {
-    const titles = { race: "Two customers, one last pair", outage: "Store internet outage", duplicate: "Duplicate webhook", price: "A price that is far off", twice: "Last pair sold both in the store and online", late: "An old stock count that arrives late", forged: "Forged request", unknown: "An item the website does not know" };
+  ...Object.fromEntries([["race", "outage"], ["duplicate", "price", "twice"], ["late", "forged", "unknown"], ["limit", "bot"]].map((ids) => [`scenarios ${ids.join(", ")}`, async () => {
+    const titles = { race: "Two customers, one last pair", outage: "Store internet outage", duplicate: "Duplicate webhook", price: "A price that is far off", twice: "Last pair sold both in the store and online", late: "An old stock count that arrives late", forged: "Forged request", limit: "The website asks us to slow down", bot: "A bot hammers the order form", unknown: "An item the website does not know" };
     const page = await visit();
     await openConsole(page);
     for (const id of ids) {
@@ -125,17 +125,17 @@ const checks = {
 
   async "a price with a missing zero is held and a fair one is published"() {
     const page = await visit();
-    await tab(page, "Prices and Torob");
+    await tab(page, "Prices and Google Shopping");
     await page.getByRole("button", { name: "Drop a zero" }).click();
     await page.getByRole("button", { name: "Save new price" }).click();
     await page.getByText(/Held for review\. The new price is exactly ten times/).waitFor();
     await page.getByRole("button", { name: "Match the price" }).first().click();
     await page.getByText("The new price was accepted").waitFor();
-    await page.getByRole("button", { name: "Sync prices with Torob now" }).click();
-    await page.getByText(/Torob’s crawler read 20 items/).waitFor();
+    await page.getByRole("button", { name: "Sync prices with Google Shopping now" }).click();
+    await page.getByText(/Google’s crawler read 20 items/).waitFor();
     const feed = JSON.parse(await page.getByLabel("JSON feed", { exact: true }).innerText());
-    assert.equal(feed.products.length, 20);
-    assert.equal(feed.products.find((product) => product.page_unique === "RAHSEPAR-WHT-42").current_price, 2_990_000);
+    assert.equal(feed.items.length, 20);
+    assert.equal(feed.items.find((item) => item.id === "HARBOR-WHT-42").price, "119.60 USD");
   },
 
   async "an order becomes an invoice and a label on paper"() {
@@ -145,17 +145,17 @@ const checks = {
     await page.getByLabel("Mobile number").fill("123");
     await page.getByRole("button", { name: "Place order and view invoice" }).click();
     await page.getByText("Enter a mobile number with its country code").waitFor();
-    await page.getByLabel("Mobile number").fill("+98 950 000 0005");
+    await page.getByLabel("Mobile number").fill("+1 202 555 0145");
     await page.getByLabel("Add another shoe").selectOption("NEGIN-OLV-42");
     await page.getByRole("button", { name: "Place order and view invoice" }).click();
     await page.getByRole("heading", { name: "Sales Invoice" }).waitFor();
-    assert.ok(await page.getByText(/eighty million three hundred thousand rials/).isVisible());
+    assert.ok(await page.getByText(/three hundred twenty-one dollars and twenty cents/).isVisible());
     await page.getByText("waiting to be booked").waitFor({ state: "detached" });
     await fitsOnPaper(page, 210 - 24);
     await page.pdf({ path: `${output}/invoice.pdf`, preferCSSPageSize: true });
     await page.keyboard.press("Escape");
     await page.getByRole("button", { name: "Shipping label" }).first().click();
-    await page.getByRole("radio", { name: "Tipax" }).check();
+    await page.getByRole("radio", { name: "FedEx Home Delivery" }).check();
     await fitsOnPaper(page, 100 - 10);
     await page.pdf({ path: `${output}/label.pdf`, preferCSSPageSize: true });
   },
@@ -171,8 +171,8 @@ const checks = {
     const persianTabs = ["موجودی", "قیمت و ترب", "سفارش و فاکتور", "صف و خطاها", "کد قبل و بعد"];
     const page = await visit();
     assert.deepEqual(await page.evaluate(() => [document.documentElement.lang, document.documentElement.dir]), ["en", "ltr"]);
-    assert.deepEqual((await page.locator("body").innerText()).match(/[آ-ی]+/g), ["فارسی"], "only the language button is Persian");
-    await page.getByRole("button", { name: "فارسی" }).click();
+    assert.equal((await page.locator("body").innerText()).match(/[آ-ی]+/g), null, "nothing on the English page is Persian");
+    await page.getByRole("button", { name: "FA", exact: true }).click();
     await page.getByRole("button", { name: /ثبت فاکتور فروش حضوری در نرم‌افزار هلو/ }).click();
     await page.getByText(/هر سه جا در .* ثانیه یکی شد/).waitFor();
     assert.deepEqual(await page.evaluate(() => [document.documentElement.lang, document.documentElement.dir]), ["fa", "rtl"]);
@@ -180,7 +180,7 @@ const checks = {
     await page.keyboard.press("ArrowLeft");
     assert.equal(await page.getByRole("tab", { name: "قیمت و ترب" }).getAttribute("aria-selected"), "true");
     await page.goto(url);
-    await page.getByRole("button", { name: "English" }).waitFor();
+    await page.locator("html[lang=fa]").waitFor();
     for (const width of [320, 390, 768, 1024, 1366]) {
       await page.setViewportSize({ width, height: 800 });
       for (const name of persianTabs) {
@@ -191,11 +191,51 @@ const checks = {
     }
   },
 
+  async "changing the language keeps the work"() {
+    const page = await visit();
+    await page.getByRole("button", { name: "Record an in-store sale" }).click();
+    await page.getByText(/All three places matched/).waitFor();
+    await page.getByRole("radio", { name: /Low stock/ }).check();
+    await page.getByLabel("Search shoes").fill("RIDGE");
+    await openConsole(page);
+    await tab(page, "Live API trace");
+    const rows = () => page.locator(".dk-row").count();
+    const before = await rows();
+    await page.getByRole("button", { name: "FA", exact: true }).click();
+    await page.locator("html[lang=fa] .console").waitFor();
+    assert.equal(await page.locator("#board .shoebox[data-full=true]").count(), 0, "the sold pair stays sold");
+    assert.ok(await page.getByRole("radio", { name: /رو به اتمام/ }).isChecked());
+    assert.equal(await page.getByLabel("جست‌وجوی کفش").inputValue(), "RIDGE");
+    assert.equal(await page.getByRole("tab", { name: "ردیابی زندهٔ API" }).getAttribute("aria-selected"), "true");
+    assert.equal(await rows(), before);
+    await page.getByRole("button", { name: "EN", exact: true }).click();
+    await page.locator("html[lang=en] .console").waitFor();
+    assert.equal((await page.locator("body").innerText()).match(/[آ-ی]+/g), null, "no Persian comes back with the session");
+  },
+
+  async "the command palette and the tour work from the keyboard"() {
+    const page = await visit({ reducedMotion: "reduce" });
+    await page.keyboard.press("Control+k");
+    await page.keyboard.type("409");
+    await page.keyboard.press("Enter");
+    await page.getByRole("button", { name: "Run again" }).waitFor({ timeout: 30_000 });
+    await page.keyboard.press("Escape");
+    await page.getByRole("button", { name: "One-minute tour" }).click();
+    for (const step of ["Sell a pair", "English in dollars", "Print an invoice", "Break it on purpose"]) {
+      await page.locator(".dk-card", { hasText: step }).waitFor();
+      await page.locator(".dk-card .dk-main").click();
+    }
+    assert.equal(await page.locator(".dk-card").count(), 0);
+    await openConsole(page);
+    await tab(page, "Live self-audit");
+    assert.equal(await page.locator(".dk-audit li .dk-warn").count(), 0, await page.locator(".dk-audit").innerText());
+  },
+
   async "keyboard, themes, contrast and reduced motion"() {
     const page = await visit({ reducedMotion: "reduce" });
     await page.getByRole("tab", { name: "Stock", exact: true }).focus();
     await page.keyboard.press("ArrowRight");
-    assert.equal(await page.getByRole("tab", { name: "Prices and Torob" }).getAttribute("aria-selected"), "true");
+    assert.equal(await page.getByRole("tab", { name: "Prices and Google Shopping" }).getAttribute("aria-selected"), "true");
     await openConsole(page);
     await page.keyboard.press("Escape");
     for (const theme of ["dark", "light"]) {
@@ -204,11 +244,11 @@ const checks = {
         assert.deepEqual(await page.evaluate(lowContrast), [], `${theme}, ${name}`);
       }
       await openConsole(page);
-      for (const name of ["Failure scenarios", "Live log"]) {
+      for (const name of ["Failure simulator", "Live API trace", "Code diff", "Live self-audit"]) {
         await tab(page, name);
         assert.deepEqual(await page.evaluate(lowContrast), [], `${theme}, ${name}`);
       }
-      await page.getByRole("button", { name: "Close console" }).click();
+      await page.getByRole("button", { name: "Close inspector" }).click();
       if (theme === "dark") await page.getByRole("button", { name: "Light mode" }).click();
     }
     await page.reload();

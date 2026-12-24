@@ -17,6 +17,8 @@ export interface HttpRequest {
 
 export interface HttpResponse<T = unknown> {
   status: number;
+  /** Only the ones worth reading. */
+  headers?: Record<string, string>;
   body: T;
 }
 

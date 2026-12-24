@@ -49,7 +49,7 @@ export const samples: CodeSample[] = [
   {
     id: "tax",
     title: T("VAT rounding", "گرد کردن مالیات"),
-    lesson: T("With floating-point numbers, some prices come out a rial or two short, and the invoice total does not match the amount paid. In the new code, every amount is a whole number of rials, and the lines always add up to the total.", "عدد اعشاری در بعضی قیمت‌ها یکی دو ریال کم می‌آورد و جمع فاکتور با مبلغ پرداختی نمی‌خواند. در کد تازه همهٔ مبلغ‌ها ریالِ صحیح‌اند و جمع هر ردیف همیشه با جمع کل یکی است."),
+    lesson: T("With floating-point numbers, some prices come out one or two units short, and the invoice total does not match the amount paid. In the new code, every amount is a whole number of the smallest currency unit, and the lines always add up to the total.", "عدد اعشاری در بعضی قیمت‌ها یکی دو ریال کم می‌آورد و جمع فاکتور با مبلغ پرداختی نمی‌خواند. در کد تازه همهٔ مبلغ‌ها ریالِ صحیح‌اند و جمع هر ردیف همیشه با جمع کل یکی است."),
     before: { file: "tests/Legacy/LegacyInvoice.php", method: "split" },
     after: { file: "app/Support/InvoiceMath.php", method: "calculate" },
     proof: "test_the_float_version_loses_two_rials",

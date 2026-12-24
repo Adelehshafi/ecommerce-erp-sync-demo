@@ -1,7 +1,7 @@
-import { useState } from "react";
 import { Eye, Minus, Plus, RefreshCw, Search } from "lucide-react";
-import { ago, comma, latinDigits, money, num } from "../lib/format";
+import { ago, comma, latinDigits, money, num, skuText } from "../lib/format";
 import { T } from "../lib/lang";
+import { useKept } from "../lib/session";
 import { photo, shop, useNow, useShop } from "../shop";
 import type { VariantView } from "../sim/types";
 import { listingChip } from "./board";
@@ -18,10 +18,10 @@ const matches: Record<Filter, (variant: VariantView) => boolean> = {
 
 export function Inventory({ selected, onSelect }: { selected: string; onSelect: (sku: string) => void }) {
   const { dashboard: { variants } } = useShop();
-  const [filter, setFilter] = useState<Filter>("all");
-  const [query, setQuery] = useState("");
+  const [filter, setFilter] = useKept<Filter>("stock.filter", "all");
+  const [query, setQuery] = useKept("stock.query", "");
   const words = latinDigits(query).toLowerCase().split(/\s+/).filter(Boolean);
-  const visible = variants.filter((one) => matches[filter](one) && words.every((word) => `${one.sku} ${one.erp_code} ${one.title} ${one.color} ${one.size}`.toLowerCase().includes(word)));
+  const visible = variants.filter((one) => matches[filter](one) && words.every((word) => `${skuText(one.sku)} ${one.erp_code} ${one.title} ${one.color} ${one.size}`.toLowerCase().includes(word)));
   const wrong = variants.reduce((sum, { channels }) => sum + Number(channels.site.state === "mismatch") + Number(channels.torob.state === "mismatch"), 0);
   const count = (name: Filter): string => num(variants.filter(matches[name]).length);
 
@@ -68,7 +68,7 @@ function Table({ variants, selected, onSelect }: { variants: VariantView[]; sele
 
   return (
     <table className="stock-table text-start">
-      <caption className="sr-only">{T("Stock of each size in the store, on the website, and on Torob", "موجودی هر سایز در مغازه، سایت و ترب")}</caption>
+      <caption className="sr-only">{T("Stock of each size in the store, on the website, and on Google Shopping", "موجودی هر سایز در مغازه، سایت و ترب")}</caption>
       <thead>
         <tr className="border-t border-line text-[0.8125rem] text-muted *:px-3 *:py-2 *:text-start *:font-semibold">
           <th scope="col">{T("Product", "تصویر کالا")}</th>
@@ -77,7 +77,7 @@ function Table({ variants, selected, onSelect }: { variants: VariantView[]; sele
           <th scope="col">{T("Website stock", "موجودی وب‌سایت")}</th>
           <th scope="col">{T("Price", "قیمت فروش")}</th>
           <th scope="col">{T("Last synced", "آخرین همگام‌سازی")}</th>
-          <th scope="col">{T("Torob status", "وضعیت ترب")}</th>
+          <th scope="col">{T("Google Shopping status", "وضعیت ترب")}</th>
         </tr>
       </thead>
       {groups.map((rows) => (
@@ -105,7 +105,7 @@ function Row({ variant, now, onSelect }: { variant: VariantView; now: number; on
   const { books } = useShop();
   const { site, torob } = variant.channels;
   const pairs = books.get(variant.sku) ?? 0;
-  const torobChip = torob.state === "queued" ? { tone: "wait" as const, text: T("Waiting for Torob", "در صف ترب") }
+  const torobChip = torob.state === "queued" ? { tone: "wait" as const, text: T("Waiting for Google", "در صف ترب") }
     : torob.state === "mismatch" ? listingChip.mismatch
     : torob.stock > 0 ? { tone: "ok" as const, text: T("Active", "فعال") } : { tone: "out" as const, text: T("Inactive", "غیرفعال") };
 
@@ -114,15 +114,15 @@ function Row({ variant, now, onSelect }: { variant: VariantView; now: number; on
       <td data-label="" className="lg:px-3 lg:py-2">
         <button type="button" onClick={() => onSelect(variant.sku)} title={T("Show on the board above", "نمایش روی تابلوی بالا")} className="group rounded-label text-start leading-6">
           <span className="flex items-center gap-1.5 font-bold">{T("Size", "سایز")} {num(Number(variant.size))}<Eye size={15} aria-hidden className="text-muted opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100" /></span>
-          <span dir="ltr" className="block text-[0.8125rem] text-muted">{variant.sku}</span>
+          <span dir="ltr" className="block text-[0.8125rem] text-muted">{skuText(variant.sku)}</span>
           <span className="sr-only">{T("Show on the board", "نمایش روی تابلو")}</span>
         </button>
       </td>
       <td data-label="" className="lg:px-3">
         <span className="inline-flex items-center rounded-label border border-line">
-          <button type="button" aria-label={T(`One pair fewer, ${variant.sku}`, `یک جفت کمتر، ${variant.sku}`)} disabled={pairs < 1} onClick={() => void shop.count(variant.sku, pairs - 1)} className="grid size-10 place-items-center hover:bg-raised disabled:opacity-35"><Minus size={16} aria-hidden /></button>
+          <button type="button" aria-label={T(`One pair fewer, ${skuText(variant.sku)}`, `یک جفت کمتر، ${skuText(variant.sku)}`)} disabled={pairs < 1} onClick={() => void shop.count(variant.sku, pairs - 1)} className="grid size-10 max-md:size-11 place-items-center hover:bg-raised disabled:opacity-35"><Minus size={16} aria-hidden /></button>
           <Digits value={pairs} className={cn("min-w-8 text-center text-lg font-extrabold", toneText(stockTone(pairs)))} />
-          <button type="button" aria-label={T(`One pair more, ${variant.sku}`, `یک جفت بیشتر، ${variant.sku}`)} onClick={() => void shop.count(variant.sku, pairs + 1)} className="grid size-10 place-items-center hover:bg-raised"><Plus size={16} aria-hidden /></button>
+          <button type="button" aria-label={T(`One pair more, ${skuText(variant.sku)}`, `یک جفت بیشتر، ${skuText(variant.sku)}`)} onClick={() => void shop.count(variant.sku, pairs + 1)} className="grid size-10 max-md:size-11 place-items-center hover:bg-raised"><Plus size={16} aria-hidden /></button>
         </span>
         {variant.reserved > 0 && <span className="ms-2 text-[0.8125rem] text-wait">{T(`${num(variant.reserved)} reserved`, `${num(variant.reserved)} رزرو`)}</span>}
       </td>
@@ -134,7 +134,7 @@ function Row({ variant, now, onSelect }: { variant: VariantView; now: number; on
       </td>
       <td data-label="" className="font-semibold whitespace-nowrap max-lg:text-end lg:px-3">{money(variant.final_price)}</td>
       <td data-label={T("Last synced:", "آخرین همگام‌سازی:")} className="text-[0.8125rem] lg:px-3 lg:text-muted">{ago(site.synced_at, now)}</td>
-      <td data-label={T("Torob:", "ترب:")} className="max-lg:text-end lg:px-3"><Chip tone={torobChip.tone}>{torobChip.text}</Chip></td>
+      <td data-label={T("Google Shopping:", "ترب:")} className="max-lg:text-end lg:px-3"><Chip tone={torobChip.tone}>{torobChip.text}</Chip></td>
     </>
   );
 }

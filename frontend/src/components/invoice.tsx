@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Printer } from "lucide-react";
 import { encode } from "uqr";
 import { code128 } from "../lib/barcode";
-import { clock, comma, counted, inWords, localDigits, longDate, money, num, rial, shortDate } from "../lib/format";
+import { amount, amountInWords, clock, comma, counted, localDigits, longDate, money, num, shortDate, skuText, totalAmount } from "../lib/format";
 import { T } from "../lib/lang";
 import { shop, useShop } from "../shop";
 import { readTaxNumber } from "../sim/money";
@@ -44,7 +44,7 @@ export function InvoiceDialog({ number, onClose }: { number: string; onClose: ()
             <div>
               <h3 className="text-xl font-extrabold">{T("Sales Invoice", "فاکتور فروش")}</h3>
               <p className="mb-2 font-bold text-[#b02c18]">{T("Sample, not valid for tax purposes", "نمونه، فاقد اعتبار مالیاتی")}</p>
-              <p>{T("Tax number:", "شمارهٔ مالیاتی:")} <bdi dir="ltr" className="font-mono font-bold">{invoice.tax_number}</bdi></p>
+              <p>{T("Invoice check number:", "شمارهٔ مالیاتی:")} <bdi dir="ltr" className="font-mono font-bold">{invoice.tax_number}</bdi></p>
               <p>{T("Order number:", "شمارهٔ سفارش:")} <bdi dir="ltr">{invoice.number}</bdi></p>
               <p>{T("Accounting invoice number:", "شمارهٔ فاکتور حسابداری:")} {invoice.erp_invoice ? <bdi>{localDigits(invoice.erp_invoice)}</bdi> : T("waiting to be booked", "در صف ثبت")}</p>
               <p>{T("Issued:", "تاریخ و ساعت صدور:")} {longDate(invoice.issued_at)}{comma}{clock(invoice.issued_at)}</p>
@@ -53,7 +53,7 @@ export function InvoiceDialog({ number, onClose }: { number: string; onClose: ()
           </header>
 
           <div className="my-4 grid grid-cols-2 gap-4 border-y border-[#9aa4a8] py-3">
-            <div><p className="font-bold">{T("Seller", "فروشنده")}</p><p>{invoice.seller}</p><p>{T("1 Sample Street, Tehran", "تهران، خیابان نمونه، پلاک ۱")}</p></div>
+            <div><p className="font-bold">{T("Seller", "فروشنده")}</p><p>{invoice.seller}</p><p>{T("1 Sample Street, New York, NY 10001", "تهران، خیابان نمونه، پلاک ۱")}</p></div>
             <div><p className="font-bold">{T("Buyer", "خریدار")}</p><p>{customer.name}{comma}<bdi dir="ltr">{localDigits(customer.phone)}</bdi></p><p>{customer.address}</p></div>
           </div>
 
@@ -61,28 +61,30 @@ export function InvoiceDialog({ number, onClose }: { number: string; onClose: ()
             <thead>
               <tr>{[
                 T("No.", "ردیف"), T("Item", "شرح کالا"), T("Qty.", "تعداد"), T("Unit price", "مبلغ واحد"), T("Amount", "مبلغ کل"), T("Discount", "تخفیف"),
-                T(`VAT ${invoice.vat_percent}%`, `مالیات ${num(invoice.vat_percent)}٪`), T("Total", "جمع"),
+                T(`Tax ${invoice.vat_percent}%`, `مالیات ${num(invoice.vat_percent)}٪`), T("Total", "جمع"),
               ].map((title) => <th key={title}>{title}</th>)}</tr>
             </thead>
             <tbody>
               {invoice.lines.map((line, index) => (
                 <tr key={line.sku} className="text-center">
                   <td>{num(index + 1)}</td>
-                  <td className="text-start">{localDigits(line.title)}<br /><bdi dir="ltr" className="text-xs">{line.sku}</bdi></td>
-                  {[line.quantity, line.unit_price, line.gross, line.discount, line.vat, line.total].map((value, column) => <td key={column}>{num(value)}</td>)}
+                  <td className="text-start">{localDigits(line.title)}<br /><bdi dir="ltr" className="text-xs">{skuText(line.sku)}</bdi></td>
+                  <td>{num(line.quantity)}</td>
+                  {[line.unit_price, line.gross, line.discount, line.vat, line.total].map((value, column) => <td key={column}>{amount(value)}</td>)}
                 </tr>
               ))}
             </tbody>
             <tfoot>
               <tr className="text-center font-bold">
-                <td colSpan={4} className="text-start">{T("Total (Iranian rials)", "جمع (ریال)")}</td>
-                {[totals.gross, totals.discount, totals.vat, totals.total].map((value, column) => <td key={column}>{num(value)}</td>)}
+                <td colSpan={4} className="text-start">{T("Total (USD)", "جمع (ریال)")}</td>
+                {[totals.gross, totals.discount, totals.vat, totals.total].map((value, column) => <td key={column}>{amount(value)}</td>)}
               </tr>
             </tfoot>
           </table>
 
-          <p className="mt-4 text-base font-extrabold">{T("Amount due:", "مبلغ قابل پرداخت:")} {rial(totals.total)}</p>
-          <p>{T(`In words: ${inWords(totals.total)} rials (${money(totals.total)} at the sample rate)`, `به حروف: ${inWords(totals.total)} ریال (برابر با ${money(totals.total)})`)}</p>
+          <p className="mt-4 text-base font-extrabold">{T("Amount due:", "مبلغ قابل پرداخت:")} {totalAmount(totals.total)}</p>
+          <p>{T(`In words: ${amountInWords(totals.total)}`, `به حروف: ${amountInWords(totals.total)} (برابر با ${money(totals.total)})`)}</p>
+          <p className="text-xs">{T("“Tax” is a sample rate for sales tax or VAT. Each amount is rounded to the cent, so a sum can differ by one cent.", "")}</p>
           <div className="mt-8 grid grid-cols-2 pb-10 text-center"><p>{T("Seller’s stamp and signature", "مهر و امضای فروشنده")}</p><p>{T("Buyer’s signature", "امضای خریدار")}</p></div>
         </article>
       </div>
@@ -90,7 +92,7 @@ export function InvoiceDialog({ number, onClose }: { number: string; onClose: ()
   );
 }
 
-const CARRIERS = [T("Iran Post Express", "پست پیشتاز"), T("Tipax", "تیپاکس"), T("SnappBox", "اسنپ‌باکس")].map((name) => ({ value: name, label: name }));
+const CARRIERS = [T("UPS Ground", "پست پیشتاز"), T("FedEx Home Delivery", "تیپاکس"), T("USPS Priority Mail", "اسنپ‌باکس")].map((name) => ({ value: name, label: name }));
 
 export function LabelDialog({ number, onClose }: { number: string; onClose: () => void }) {
   const [carrier, setCarrier] = useState(CARRIERS[0].value);
@@ -119,7 +121,7 @@ export function LabelDialog({ number, onClose }: { number: string; onClose: () =
           </div>
           <div className="border-b border-[#14181a] px-4 py-2">
             <p className="text-xs">{T("From", "فرستنده")}</p>
-            <p>{invoice.seller}{comma}{T("1 Sample Street, Tehran", "تهران، خیابان نمونه، پلاک ۱")}</p>
+            <p>{invoice.seller}{comma}{T("1 Sample Street, New York, NY 10001", "تهران، خیابان نمونه، پلاک ۱")}</p>
           </div>
           <div className="px-2 pt-3 pb-2 text-center">
             <Barcode text={invoice.number} />
@@ -137,7 +139,7 @@ export function TaxNumberDialog({ value, onClose }: { value: string; onClose: ()
   const details = readTaxNumber(value);
 
   return (
-    <Dialog title={T("Tax number check", "بررسی شمارهٔ مالیاتی")} onClose={onClose}>
+    <Dialog title={T("Invoice number check", "بررسی شمارهٔ مالیاتی")} onClose={onClose}>
       <div className="space-y-3 p-4">
         <p dir="ltr" className="rounded-label bg-floor p-3 text-center font-mono text-sm font-bold break-all">{value}</p>
         {details ? (
@@ -146,7 +148,7 @@ export function TaxNumberDialog({ value, onClose }: { value: string; onClose: ()
             <p>{T("Issued on:", "تاریخ صدور:")} {longDate(new Date(details.issuedOn).toISOString())}{T(". Serial number:", "، شمارهٔ سریال:")} {num(details.serial)}</p>
           </>
         ) : <p className="font-bold text-out">{T("The check digit does not match. One or more characters are wrong.", "رقم کنترلی نمی‌خواند. یک یا چند نویسه اشتباه است.")}</p>}
-        <p className="text-[0.8125rem] leading-6 text-muted">{T("This is a sample invoice with no tax validity. A real invoice must be verified in Iran’s official electronic tax system.", "این فاکتور نمونه است و اعتبار مالیاتی ندارد. فاکتور واقعی را باید در سامانهٔ مؤدیان استعلام کرد.")}</p>
+        <p className="text-[0.8125rem] leading-6 text-muted">{T("This is a sample invoice with no tax validity. A real invoice must be verified with the seller or the tax authority.", "این فاکتور نمونه است و اعتبار مالیاتی ندارد. فاکتور واقعی را باید در سامانهٔ مؤدیان استعلام کرد.")}</p>
       </div>
     </Dialog>
   );

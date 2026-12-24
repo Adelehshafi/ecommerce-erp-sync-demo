@@ -10,5 +10,7 @@ export default tseslint.config(
     files: ["tests/browser.mjs"],
     languageOptions: { globals: Object.fromEntries(["URL", "process", "console", "document", "getComputedStyle", "innerWidth"].map((name) => [name, "readonly"])) },
   },
+  // Shared by the portfolio demos and written for the browser only.
+  { files: ["src/lib/demo-kit.js"], rules: { "no-undef": "off" } },
   { rules: { "@typescript-eslint/no-non-null-assertion": "off" } },
 );

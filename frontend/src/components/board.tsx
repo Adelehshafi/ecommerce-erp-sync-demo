@@ -9,7 +9,7 @@ import type { ApiFailure, DriverName, ListingState, MessageView, VariantView } f
 import { Button, Chip, Choice, cn, Digits, stockTone, Switch, toneText, type Tone } from "./ui";
 
 const SLOTS = 10;
-const VISITOR = { name: T("Website Customer", "مشتری سایت"), phone: T("+98 950 000 0004", "09500000004"), address: T("7 Artesh Street, Tabriz", "تبریز، خیابان ارتش، پلاک ۷") };
+const VISITOR = { name: T("Website Customer", "مشتری سایت"), phone: T("+1 202 555 0144", "09500000004"), address: T("7 Lake Street, Chicago, IL 60601", "تبریز، خیابان ارتش، پلاک ۷") };
 
 export const listingChip: Record<ListingState, { tone: Tone; text: string }> = {
   synced: { tone: "ok", text: T("Synced", "همگام‌سازی شده") },
@@ -117,7 +117,7 @@ function ShopSide({ variant }: { variant: VariantView }) {
         {variant.reserved > 0 && <Chip tone="wait">{T(`${counted(variant.reserved, "pair", "جفت")} reserved online`, `${num(variant.reserved)} جفت رزرو آنلاین`)}</Chip>}
         {unreported > 0 && <Chip tone="low">{T(`${counted(unreported, "sale", "فروش")} not reported yet`, `${num(unreported)} فروش هنوز خبر داده نشده`)}</Chip>}
       </div>
-      <Button look="solid" disabled={pairs < 1} onClick={() => void shop.sell(variant.sku)} className="mt-3 flex-col gap-0 py-2 leading-6">
+      <Button id="record-sale" look="solid" disabled={pairs < 1} onClick={() => void shop.sell(variant.sku)} className="mt-3 flex-col gap-0 py-2 leading-6">
         <span className="text-[0.9375rem]">{T(`Record an in-store sale in ${drivers[driver].name}`, `ثبت فاکتور فروش حضوری در نرم‌افزار ${drivers[driver].name}`)}</span>
         <span className="text-xs font-normal">{T(`(Invoices one pair, size ${variant.size})`, `(صدور فاکتور کفش سایز ${num(Number(variant.size))})`)}</span>
       </Button>
@@ -175,7 +175,7 @@ function Hub({ messages }: { messages: MessageView[] }) {
   const { dashboard, journey, online } = useShop();
   const now = useNow();
   const waiting = messages.filter((message) => message.status === "pending" || message.status === "sending");
-  const place = { erp: drivers[dashboard.accounting.driver].name, site: T("the website", "سایت"), torob: T("Torob", "ترب") };
+  const place = { erp: drivers[dashboard.accounting.driver].name, site: T("the website", "سایت"), torob: T("Google Shopping", "ترب") };
 
   return (
     <Place area="hub" icon={<ListOrdered size={20} aria-hidden />} title={T("Outgoing queue", "صف ارسال")}>
@@ -244,14 +244,14 @@ function SiteSide({ variant }: { variant: VariantView }) {
 
 function TorobSide({ variant }: { variant: VariantView }) {
   const { stock, price, state } = variant.channels.torob;
-  const chip = state === "queued" ? { tone: "wait" as const, text: T("Waiting for Torob", "در صف ترب") } : listingChip[state];
+  const chip = state === "queued" ? { tone: "wait" as const, text: T("Waiting for Google", "در صف ترب") } : listingChip[state];
   const rows = [
-    { name: T("Rahsepar Shoes", "کفش رهسپار"), price, available: stock > 0, ours: true },
+    { name: T("Harbor Shoes", "کفش رهسپار"), price, available: stock > 0, ours: true },
     { name: T("Another store", "فروشگاه دیگر"), price: shop.competitor(variant.image), available: true, ours: false },
   ].sort((a, b) => Number(b.available) - Number(a.available) || a.price - b.price);
 
   return (
-    <Place area="torob" icon={<Tags size={20} aria-hidden />} title={T("Torob", "ترب")} extra={<Chip tone={chip.tone}>{chip.text}</Chip>}>
+    <Place area="torob" icon={<Tags size={20} aria-hidden />} title={T("Google Shopping", "ترب")} extra={<Chip tone={chip.tone}>{chip.text}</Chip>}>
       <ul className="divide-y divide-line">
         {rows.map((row) => (
           <li key={row.name} className={cn("flex flex-wrap items-baseline justify-between gap-x-3 py-2 leading-7", !row.ours && "text-muted")}>

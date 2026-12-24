@@ -89,6 +89,18 @@ interface Hold {
 
 export type Send = (request: HttpRequest, channel: Channel) => Promise<HttpResponse>;
 
+/** Error texts are read when the page loads, so that both languages know them. */
+const SAYS = {
+  signature: T("The request signature is not valid.", "امضای درخواست معتبر نیست."),
+  phone: T("Enter a mobile number with its country code, such as +1 202 555 0123.", "شمارهٔ موبایل باید ۱۱ رقم باشد و با ۰۹ شروع شود."),
+  keyReused: T("This key has already been used for another order.", "این شناسه قبلاً برای سفارش دیگری استفاده شده است."),
+  totalChanged: T("The price has changed. Please review the new total and confirm again.", "قیمت عوض شده است. لطفاً مبلغ جدید را ببینید و دوباره تأیید کنید."),
+  alreadyInvoiced: T("This order has already been invoiced. Record a sales return in the accounting software instead.", "فاکتور این سفارش صادر شده است. باید در نرم‌افزار حسابداری «برگشت از فروش» ثبت شود."),
+  invoiceInProgress: T("This order is being invoiced right now. Please try again in a few seconds.", "فاکتور این سفارش همین الان در حال ثبت است. چند ثانیهٔ دیگر دوباره امتحان کنید."),
+  alreadyDecided: T("This price has already been approved or rejected.", "دربارهٔ این قیمت قبلاً تصمیم گرفته شده است."),
+  notFound: T("Item not found.", "این کالا پیدا نشد."),
+};
+
 class ApiError extends Error {
   constructor(readonly status: number, readonly body: Record<string, unknown>) {
     super(String(body.message ?? body.error));
@@ -162,7 +174,7 @@ export class Shop {
     const isFresh = Math.abs(this.now() / 1000 - Number(time)) <= TOLERANCE_SECONDS;
 
     if (!isFresh || signature !== hmacSha256(WEBHOOK_SECRET, `${time}.${JSON.stringify(event)}`)) {
-      throw ApiError.rule(401, "INVALID_SIGNATURE", T("The request signature is not valid.", "امضای درخواست معتبر نیست."));
+      throw ApiError.rule(401, "INVALID_SIGNATURE", SAYS.signature);
     }
 
     this.lastSeen = this.now();
@@ -177,7 +189,7 @@ export class Shop {
 
   private storeOrder(headers: Record<string, string>, data: OrderData): HttpResponse {
     if (!isPhone(data.customer.phone)) {
-      const message = T("Enter a mobile number with its country code, such as +1 202 555 0123.", "شمارهٔ موبایل باید ۱۱ رقم باشد و با ۰۹ شروع شود.");
+      const message = SAYS.phone;
       throw new ApiError(422, { message, errors: { "customer.phone": [message] } });
     }
 
@@ -265,7 +277,7 @@ export class Shop {
 
     if (existing) {
       if (paid || existing.requestHash === requestHash) return { order: existing, created: false };
-      throw ApiError.rule(422, "IDEMPOTENCY_KEY_REUSED", T("This key has already been used for another order.", "این شناسه قبلاً برای سفارش دیگری استفاده شده است."));
+      throw ApiError.rule(422, "IDEMPOTENCY_KEY_REUSED", SAYS.keyReused);
     }
 
     const lines = data.items.map((line): [Variant, OrderLine] => [this.variant(line.sku), line]);
@@ -278,7 +290,7 @@ export class Shop {
     const total = this.amounts(items).total;
 
     if (data.expected_total !== undefined && data.expected_total !== total) {
-      throw ApiError.rule(409, "TOTAL_CHANGED", T("The price has changed. Please review the new total and confirm again.", "قیمت عوض شده است. لطفاً مبلغ جدید را ببینید و دوباره تأیید کنید."), { current_total: total });
+      throw ApiError.rule(409, "TOTAL_CHANGED", SAYS.totalChanged, { current_total: total });
     }
 
     const order: Order = {
@@ -311,11 +323,11 @@ export class Shop {
     if (order.status === "cancelled") return order;
 
     if (order.status === "invoiced") {
-      throw ApiError.rule(409, "ALREADY_INVOICED", T("This order has already been invoiced. Record a sales return in the accounting software instead.", "فاکتور این سفارش صادر شده است. باید در نرم‌افزار حسابداری «برگشت از فروش» ثبت شود."));
+      throw ApiError.rule(409, "ALREADY_INVOICED", SAYS.alreadyInvoiced);
     }
 
     if (!this.recall("erp", order.number)) {
-      throw ApiError.rule(409, "INVOICE_IN_PROGRESS", T("This order is being invoiced right now. Please try again in a few seconds.", "فاکتور این سفارش همین الان در حال ثبت است. چند ثانیهٔ دیگر دوباره امتحان کنید."));
+      throw ApiError.rule(409, "INVOICE_IN_PROGRESS", SAYS.invoiceInProgress);
     }
 
     order.status = "cancelled";
@@ -366,7 +378,7 @@ export class Shop {
       tax_number: taxNumber("A00000", order.createdAt, order.id),
       issued_at: tehranIso(order.createdAt),
       erp_invoice: order.erpInvoice,
-      seller: T("Rahsepar Shoes (sample store)", "کفش رهسپار (فروشگاه نمونه)"),
+      seller: T("Harbor Shoes (sample store)", "کفش رهسپار (فروشگاه نمونه)"),
       customer: { name: order.customer.name, phone: order.customer.phone, address: order.customer.address ?? null },
       vat_percent: 10,
       lines: order.items.map((item, row) => ({
@@ -395,7 +407,7 @@ export class Shop {
   private decide(id: number, approve: boolean): { hold_id: number; status: Hold["status"] } {
     const hold = this.holds.find((one) => one.id === id);
 
-    if (hold?.status !== "waiting") throw ApiError.rule(409, "ALREADY_DECIDED", T("This price has already been approved or rejected.", "دربارهٔ این قیمت قبلاً تصمیم گرفته شده است."));
+    if (hold?.status !== "waiting") throw ApiError.rule(409, "ALREADY_DECIDED", SAYS.alreadyDecided);
 
     hold.status = approve ? "approved" : "rejected";
     if (approve) this.applyPrice(hold.variant, hold.proposedPrice);
@@ -771,11 +783,47 @@ export class Shop {
     };
   }
 
+  // --- For another language ------------------------------------------------------------------
+
+  /** Everything that has happened, as plain data. */
+  save() {
+    return {
+      driver: this.driver, lastSeen: this.lastSeen, lastId: this.lastId, messages: this.messages,
+      unmapped: [...this.unmapped], events: [...this.events], movements: [...this.movements], variants: this.variants,
+      orders: this.orders.map((order) => ({ ...order, items: order.items.map((item) => ({ ...item, variant: item.variant.sku })) })),
+      holds: this.holds.map((hold) => ({ ...hold, variant: hold.variant.sku })),
+    };
+  }
+
+  load(saved: ReturnType<Shop["save"]>): void {
+    this.driver = saved.driver;
+    this.lastSeen = saved.lastSeen;
+    this.lastId = saved.lastId;
+    // Names and codes belong to the language, so the new page keeps its own.
+    saved.variants.forEach((old) => {
+      const variant = this.variant(old.sku);
+      const { codes, title, category, color } = variant;
+      Object.assign(variant, old, { codes, title, category, color });
+    });
+    this.orders.splice(0, Infinity, ...saved.orders.map((order) => ({ ...order, items: order.items.map((item) => ({ ...item, variant: this.variant(item.variant) })) })));
+    this.holds.splice(0, Infinity, ...saved.holds.map((hold) => ({ ...hold, variant: this.variant(hold.variant) })));
+    // What was on its way when the page closed goes again; both sides recognise a repeat.
+    this.messages = saved.messages.map((message) => (message.status === "sending" ? { ...message, status: "pending", nextAttemptAt: this.now() } : message));
+    saved.unmapped.forEach(([code, seen]) => this.unmapped.set(code, seen));
+    saved.events.forEach((event) => this.events.add(event));
+    saved.movements.forEach((movement) => this.movements.add(movement));
+  }
+
+  /** Asking for these texts once lets old answers in the trace change language as well. */
+  nameEverything(): void {
+    this.variants.forEach((variant) => this.outOfStock(variant));
+  }
+
   // --- Helpers -------------------------------------------------------------------------------
 
   variant(sku: string): Variant {
     const variant = this.variants.find((one) => one.sku === sku);
-    if (!variant) throw new ApiError(422, { message: T("Item not found.", "این کالا پیدا نشد."), errors: { "items.0.sku": [T("Item not found.", "این کالا پیدا نشد.")] } });
+    if (!variant) throw new ApiError(422, { message: SAYS.notFound, errors: { "items.0.sku": [SAYS.notFound] } });
     return variant;
   }
 

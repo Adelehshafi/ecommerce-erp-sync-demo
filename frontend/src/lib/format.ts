@@ -1,4 +1,5 @@
 import { getLang, T } from "./lang";
+import { brand, HOME_ZONE, RIAL_PER_DOLLAR } from "./market";
 
 const isPersian = getLang() === "fa";
 const number = new Intl.NumberFormat(isPersian ? "fa-IR" : "en-US");
@@ -27,10 +28,14 @@ export const isPhone = (text: string): boolean => /^(09\d{9}|\+[1-9]\d{7,14})$/.
 
 // Amounts are whole rials everywhere. The Persian page shows tomans, as people there say
 // prices; the English page shows US dollars at a fixed sample rate.
-const RIAL_PER_DOLLAR = 250_000;
+const CENT = RIAL_PER_DOLLAR / 100;
 
 export const money = (rial: number): string => T(dollars.format(rial / RIAL_PER_DOLLAR), `${num(Math.round(rial / 10))} تومان`);
-export const rial = (amount: number): string => T(`IRR ${num(amount)}`, `${num(amount)} ریال`);
+/** An amount in a column of an invoice: dollars with cents, or whole rials on the Persian page. */
+export const amount = (rial: number): string => T(dollars.format(rial / RIAL_PER_DOLLAR), num(rial));
+export const totalAmount = (rial: number): string => T(dollars.format(rial / RIAL_PER_DOLLAR), `${num(rial)} ریال`);
+
+export const skuText = brand;
 
 /** What a price field shows for an amount, and the amount for what a person typed. */
 export const priceInput = (amount: number): string => (amount === 0 ? "" : T((amount / RIAL_PER_DOLLAR).toFixed(2), num(Math.round(amount / 10))));
@@ -41,13 +46,13 @@ export function readPrice(text: string): number {
   return Math.round(((Number(text) || 0) * RIAL_PER_DOLLAR) / 10) * 10;
 }
 
-const inTehran = (options: Intl.DateTimeFormatOptions): Intl.DateTimeFormat =>
-  new Intl.DateTimeFormat(isPersian ? "fa-IR-u-ca-persian" : "en-US", { timeZone: "Asia/Tehran", ...options });
+const atHome = (options: Intl.DateTimeFormatOptions): Intl.DateTimeFormat =>
+  new Intl.DateTimeFormat(isPersian ? "fa-IR-u-ca-persian" : "en-US", { timeZone: HOME_ZONE, ...options });
 const hours: Intl.DateTimeFormatOptions = isPersian ? { hour: "2-digit", minute: "2-digit", hourCycle: "h23" } : { hour: "numeric", minute: "2-digit" };
-const long = inTehran({ day: "numeric", month: "long", year: "numeric" });
-const short = inTehran({ year: "numeric", month: "2-digit", day: "2-digit" });
-const time = inTehran(hours);
-const seconds = inTehran({ ...hours, second: "2-digit" });
+const long = atHome({ day: "numeric", month: "long", year: "numeric" });
+const short = atHome({ year: "numeric", month: "2-digit", day: "2-digit" });
+const time = atHome(hours);
+const seconds = atHome({ ...hours, second: "2-digit" });
 
 export const longDate = (iso: string): string => long.format(new Date(iso));
 export const shortDate = (iso: string): string => short.format(new Date(iso));
@@ -101,4 +106,11 @@ export function inWords(value: number): string {
     if (rest % 1000 > 0) parts.unshift(hundreds(rest % 1000) + WORDS.scales[scale]);
   }
   return parts.join(WORDS.and);
+}
+
+/** The total of an invoice in words, in the currency of the page. */
+export function amountInWords(rial: number): string {
+  if (isPersian) return `${inWords(rial)} ریال`;
+  const cents = Math.round(rial / CENT);
+  return `${inWords(Math.floor(cents / 100))} dollars and ${inWords(cents % 100)} cents`;
 }

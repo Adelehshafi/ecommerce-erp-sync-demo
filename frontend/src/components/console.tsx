@@ -1,25 +1,29 @@
 import { useEffect, useRef, useState, type KeyboardEvent } from "react";
-import { ArrowDownLeft, ArrowUpRight, ChevronDown, Code2, Play, SquareTerminal, X } from "lucide-react";
+import { Code2, Play, X } from "lucide-react";
 import { clockWithSeconds, num } from "../lib/format";
+import type { Mounted, TraceEntry } from "../lib/demo-kit.js";
+import { inspectorTabs, kit, onOrder, type InspectorTab } from "../lib/kit";
 import { T } from "../lib/lang";
+import { wire } from "../lib/market";
 import { samples } from "../lib/samples";
-import { shop, useShop } from "../shop";
+import { useKept } from "../lib/session";
+import { shop, useNow, useShop } from "../shop";
 import type { Exchange, Party } from "../sim/runtime";
 import { scenarios, type Outcome, type Scenario } from "../sim/scenarios";
-import { Block, Button, Choice, cn, inputStyle, statusTone, stockTone, tabPanel, Tabs, toneText } from "./ui";
+import { Code } from "./code";
+import { Button, cn, inputStyle, statusTone, stockTone, tabPanel, Tabs, toneText } from "./ui";
 
-const TITLE = T("Web service simulator, queue, and error log", "کنسول شبیه‌ساز وب‌سرویس، صف و لاگ خطاها");
-type Tab = "scenarios" | "log";
+const TITLE = T("System & Security Inspector", "بازرس سیستم و امنیت");
 
 interface Run {
   id: string;
-  lines: { text: string; status?: number }[];
+  lines: { text: string; status?: number; retryAt?: number }[];
   state: "running" | "done" | "failed";
   outcome?: Outcome;
 }
 
 const meaning: Record<number, string> = {
-  200: T("Done", "انجام شد"), 201: T("Created", "ساخته شد"), 202: T("Accepted", "پذیرفته شد"), 400: T("Bad request", "درخواست ناقص"), 401: T("Invalid signature", "امضا نامعتبر"), 409: T("Conflict", "تداخل"), 422: T("Not accepted", "نگه داشته شد"), 504: T("No answer from the store", "مغازه جواب نداد"),
+  200: T("Done", "انجام شد"), 201: T("Created", "ساخته شد"), 202: T("Accepted", "پذیرفته شد"), 400: T("Bad request", "درخواست ناقص"), 401: T("Invalid signature", "امضا نامعتبر"), 403: T("Blocked", "مسدود"), 409: T("Conflict", "تداخل"), 422: T("Not accepted", "نگه داشته شد"), 429: T("Too many requests", "درخواست بیش از حد"), 504: T("No answer from the store", "مغازه جواب نداد"),
 };
 
 function Status({ code }: { code: number }) {
@@ -37,29 +41,56 @@ interface ConsoleProps {
 }
 
 export function Console({ selected, onSelect, onShowCode }: ConsoleProps) {
-  const [isOpen, setOpen] = useState(false);
-  const [tab, setTab] = useState<Tab>("scenarios");
+  const [isOpen, setOpen] = useKept("console.open", false);
+  const [tab, setTab] = useKept<InspectorTab>("console.tab", "scenarios");
+  const [id, setId] = useKept("console.scenario", scenarios[0].id);
+  const [, setBusy] = useKept("console.busy", false);
+  const [sample, setSample] = useKept("console.sample", "race");
   const [run, setRun] = useState<Run | null>(null);
+  const opener = useRef<HTMLButtonElement>(null);
+  const wasOpen = useRef(isOpen);
+
+  // Whoever closes the Inspector gets back to the button that opened it.
+  useEffect(() => {
+    if (wasOpen.current && !isOpen) opener.current?.focus({ preventScroll: true });
+    wasOpen.current = isOpen;
+  }, [isOpen]);
 
   const start = async (scenario: Scenario): Promise<void> => {
     setRun({ id: scenario.id, lines: [], state: "running" });
+    setBusy(true);
     onSelect(scenario.sku);
     document.getElementById("board")?.scrollIntoView();
 
     try {
-      const outcome = await scenario.run(shop, (text, status) => setRun((now) => now && { ...now, lines: [...now.lines, { text, status }] }));
+      const outcome = await scenario.run(shop, (text, status, retryAt) => setRun((now) => now && { ...now, lines: [...now.lines, { text, status, retryAt }] }));
       setRun((now) => now && { ...now, state: "done", outcome });
     } catch {
       await shop.setLine(true);
       setRun((now) => now && { ...now, state: "failed" });
     }
+    setBusy(false);
   };
+
+  useEffect(() => onOrder("inspect", (wanted) => {
+    setOpen(true);
+    setTab(wanted.tab);
+    if (!wanted.run) return;
+    setId(wanted.run);
+    if (run?.state !== "running") void start(scenarios.find((one) => one.id === wanted.run)!);
+  }));
 
   if (!isOpen) {
     return (
-      <button type="button" onClick={() => setOpen(true)} className="no-print fixed inset-x-0 bottom-2 z-30 mx-auto flex min-h-12 w-fit max-w-[calc(100%-1rem)] items-center gap-2.5 sm:bottom-4 rounded-label bg-ink px-4 text-start text-sm leading-6 font-bold text-floor shadow-lg transition-transform active:translate-y-px">
-        <SquareTerminal size={20} aria-hidden className="shrink-0" />{TITLE}
-      </button>
+      <div role="region" aria-label={T("Demo tools", "ابزارهای دمو")} className="no-print fixed inset-x-0 bottom-0 z-30 flex min-h-12 items-stretch border-t border-line bg-sheet px-1 pb-[env(safe-area-inset-bottom)] sm:px-3">
+        <button ref={opener} id="inspector-button" type="button" onClick={() => setOpen(true)} className="flex min-h-12 items-center gap-2.5 px-3 text-start text-sm font-bold -outline-offset-4 hover:bg-raised max-sm:flex-1">
+          <span aria-hidden dir="ltr" className="font-mono text-ok">&gt;_</span>{TITLE}
+        </button>
+        <button type="button" onClick={() => kit.openPalette()} className="flex min-h-12 items-center gap-2 px-3 text-[0.8125rem] font-semibold text-muted -outline-offset-4 hover:bg-raised hover:text-ink">
+          {T("Commands", "فرمان‌ها")}<kbd dir="ltr" className="rounded-label border border-line px-1.5 font-mono text-xs max-md:hidden">Ctrl K</kbd>
+        </button>
+        <p className="ms-auto self-center px-3 text-[0.8125rem] text-muted max-lg:hidden">{T("Runs in your browser. No store or payment system is connected.", "همه‌چیز در مرورگر شما اجرا می‌شود و به مغازه یا درگاه واقعی وصل نیست.")}</p>
+      </div>
     );
   }
 
@@ -68,19 +99,21 @@ export function Console({ selected, onSelect, onShowCode }: ConsoleProps) {
   return (
     <section aria-label={TITLE} onKeyDown={onKeyDown} className="console no-print rise fixed inset-x-0 bottom-0 z-30 flex flex-col border-t-2 border-ink bg-sheet">
       <div className="flex flex-wrap items-center border-b border-line ps-1 pe-2 sm:px-4">
-        <Tabs<Tab>
+        <Tabs<InspectorTab>
           label={TITLE}
           value={tab}
           onChange={setTab}
           className="min-w-0 flex-1"
-          tabs={[{ id: "scenarios", label: T("Failure scenarios", "سناریوهای خطا") }, { id: "log", label: T("Live log", "لاگ زنده") }]}
+          tabs={inspectorTabs}
         />
         <Places sku={selected} />
-        <Button look="quiet" small autoFocus onClick={() => setOpen(false)} aria-label={T("Close console", "بستن کنسول")} className="px-2"><X size={18} aria-hidden /></Button>
+        <Button look="quiet" small autoFocus onClick={() => setOpen(false)} aria-label={T("Close inspector", "بستن بازرس")} className="px-2 max-md:min-w-11"><X size={18} aria-hidden /></Button>
       </div>
       <div {...tabPanel(tab)} className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
-        {tab === "scenarios" && <Scenarios run={run} onStart={(scenario) => void start(scenario)} onShowCode={(sample) => { setOpen(false); onShowCode(sample); }} />}
-        {tab === "log" && <Log />}
+        {tab === "scenarios" && <Scenarios id={id} onPick={setId} run={run} onStart={(scenario) => void start(scenario)} onShowCode={(sample) => { setOpen(false); onShowCode(sample); }} />}
+        {tab === "log" && <Trace />}
+        {tab === "diff" && <Code sample={sample} onSample={setSample} />}
+        {tab === "audit" && <Audit />}
       </div>
     </section>
   );
@@ -97,13 +130,12 @@ function Places({ sku }: { sku: string }) {
       {[[T("Shelf", "قفسه"), pairs], [T("Website", "سایت"), channels.site.stock]].map(([name, value]) => (
         <div key={name} className="flex gap-1.5"><dt className="text-muted">{name}</dt><dd className={cn("font-extrabold", toneText(stockTone(Number(value))))}>{num(Number(value))}</dd></div>
       ))}
-      <div className="flex gap-1.5"><dt className="text-muted">{T("Torob", "ترب")}</dt><dd className={cn("font-extrabold", toneText(channels.torob.stock > 0 ? "ok" : "out"))}>{channels.torob.stock > 0 ? T("Available", "موجود") : T("Unavailable", "ناموجود")}</dd></div>
+      <div className="flex gap-1.5"><dt className="text-muted">{T("Google Shopping", "ترب")}</dt><dd className={cn("font-extrabold", toneText(channels.torob.stock > 0 ? "ok" : "out"))}>{channels.torob.stock > 0 ? T("Available", "موجود") : T("Unavailable", "ناموجود")}</dd></div>
     </dl>
   );
 }
 
-function Scenarios({ run, onStart, onShowCode }: { run: Run | null; onStart: (scenario: Scenario) => void; onShowCode: (sample: string) => void }) {
-  const [id, setId] = useState(run?.id ?? scenarios[0].id);
+function Scenarios({ id, onPick: setId, run, onStart, onShowCode }: { id: string; onPick: (id: string) => void; run: Run | null; onStart: (scenario: Scenario) => void; onShowCode: (sample: string) => void }) {
   const scenario = scenarios.find((one) => one.id === id)!;
   const sample = samples.find((one) => one.scenario === id);
   const mine = run?.id === id ? run : null;
@@ -140,6 +172,7 @@ function Scenarios({ run, onStart, onShowCode }: { run: Run | null; onStart: (sc
           {mine?.lines.map((line, index) => (
             <li key={index} className="rise flex flex-wrap items-baseline gap-x-3 leading-7">
               <span className="min-w-0 flex-1 basis-56">{line.text}</span>
+              {line.retryAt !== undefined && <RetryAfter at={line.retryAt} />}
               {line.status !== undefined && <Status code={line.status} />}
             </li>
           ))}
@@ -159,51 +192,44 @@ function Scenarios({ run, onStart, onShowCode }: { run: Run | null; onStart: (sc
   );
 }
 
-const partyName: Record<Party, string> = { shop: T("Store", "مغازه"), site: T("Website", "سایت"), torob: T("Torob", "ترب"), panel: T("Admin", "پنل مدیر") };
+const partyName: Record<Party, string> = { shop: T("Store", "مغازه"), site: T("Website", "سایت"), torob: T("Google Shopping", "ترب"), panel: T("Admin", "پنل مدیر") };
 
-function Log() {
+const toEntry = (one: Exchange): TraceEntry => {
+  const { request, response, direction, party, at, id, ms } = wire(one);
+  return {
+    id, ms, at: clockWithSeconds(at), method: request.method, path: request.path.replace(/^https?:\/\/[^/]+/, ""), status: response.status,
+    note: `${direction === "in" ? T("From", "از") : T("To", "به")} ${partyName[party]}`,
+    requestHeaders: request.headers, requestBody: request.body, responseHeaders: response.headers, responseBody: response.body,
+  };
+};
+
+/** The shared trace viewer of the portfolio demos, fed with the requests of this shop. */
+function Trace() {
   const { exchanges } = useShop();
-  const [onlyErrors, setOnlyErrors] = useState<"all" | "errors">("all");
-  const [openId, setOpenId] = useState<number | null>(null);
-  const visible = exchanges.filter((one) => onlyErrors === "all" || one.response.status >= 400);
+  const host = useRef<HTMLDivElement>(null);
+  const view = useRef<Mounted>(null);
+
+  useEffect(() => {
+    view.current = kit.mountTrace(host.current!, { list: () => shop.getSnapshot().exchanges.map(toEntry), clear: shop.clearExchanges, file: "omnisync-api-trace.json", baseUrl: "https://api.example.com" });
+  }, []);
+  useEffect(() => { view.current?.refresh(); }, [exchanges]);
 
   return (
-    <div>
-      <div className="flex flex-wrap items-center gap-3 px-3 py-2 sm:px-4">
-        <Choice label={T("Show in the log", "نمایش لاگ")} value={onlyErrors} onChange={setOnlyErrors} options={[{ value: "all", label: T("All", "همه") }, { value: "errors", label: T("Errors only", "فقط خطاها") }]} />
-        <p className="text-[0.8125rem] text-muted">{T("Response times are simulated. Select a row to see its JSON.", "زمان پاسخ‌ها شبیه‌سازی است. روی هر ردیف بزنید تا JSON را ببینید.")}{T(" Amounts in the JSON are in Iranian rials, or in tomans (10 rials) for the website and Torob.", "")}</p>
-      </div>
-      {visible.length === 0 && <p className="px-4 py-6 text-muted">{onlyErrors === "all" ? T("No requests yet. Record a sale.", "هنوز درخواستی رد و بدل نشده است. یک فاکتور ثبت کنید.") : T("No errors yet. Run one of the scenarios.", "خطایی ثبت نشده است. یکی از سناریوها را اجرا کنید.")}</p>}
-      <ul className="divide-y divide-line/60 border-t border-line">
-        {visible.map((one) => (
-          <li key={one.id}>
-            <button type="button" aria-expanded={openId === one.id} onClick={() => setOpenId(openId === one.id ? null : one.id)} className="flex w-full flex-wrap items-center gap-x-4 gap-y-0.5 px-3 py-2 text-start -outline-offset-2 hover:bg-raised sm:px-4">
-              <ChevronDown size={15} aria-hidden className={cn("shrink-0 text-muted transition-transform", openId === one.id && "rotate-180")} />
-              <span className="text-[0.8125rem] text-muted">{clockWithSeconds(one.at)}</span>
-              <span className="flex w-28 items-center gap-1 text-[0.8125rem] font-semibold">
-                {one.direction === "in" ? <ArrowDownLeft size={14} aria-hidden className="text-muted" /> : <ArrowUpRight size={14} aria-hidden className="text-muted" />}
-                {one.direction === "in" ? T("From", "از") : T("To", "به")} {partyName[one.party]}
-              </span>
-              <bdi dir="ltr" className="order-last min-w-0 basis-full truncate font-mono rtl:text-end text-xs sm:order-none sm:flex-1 sm:basis-40">{one.request.method} {one.request.path.replace(/^https?:\/\/[^/]+/, "")}</bdi>
-              <Status code={one.response.status} />
-              <span className="ms-auto text-[0.8125rem] text-muted sm:ms-0">{T(`${num(one.ms)} ms`, `${num(one.ms)} میلی‌ثانیه`)}</span>
-            </button>
-            {openId === one.id && <Details {...one} />}
-          </li>
-        ))}
-      </ul>
+    <div className="p-3 sm:p-4">
+      <p className="mb-2 text-[0.8125rem] text-muted">{T("Response times are simulated. Select a row to see its JSON.", "زمان پاسخ‌ها شبیه‌سازی است. روی هر ردیف بزنید تا JSON را ببینید.")}</p>
+      <div ref={host} />
     </div>
   );
 }
 
-function Details({ request, response }: Exchange) {
-  const headers = Object.entries(request.headers ?? {}).map(([name, value]) => `${name}: ${value}`).join("\n");
-  const json = (value: unknown): string => (value === undefined || value === null ? "" : JSON.stringify(value, null, 2));
+function Audit() {
+  const host = useRef<HTMLDivElement>(null);
+  useEffect(() => { kit.mountAudit(host.current!); }, []);
+  return <div ref={host} className="p-3 sm:p-4" />;
+}
 
-  return (
-    <div className="grid gap-3 bg-raised px-3 py-3 sm:px-4 md:grid-cols-2">
-      <Block title={T("Request", "درخواست")}>{[`${request.method} ${request.path}`, headers, json(request.body)].filter(Boolean).join("\n\n")}</Block>
-      <Block title={T("Response", "پاسخ")}>{json(response.body) || T("No response.", "پاسخی نرسید.")}</Block>
-    </div>
-  );
+/** Counts down in the time of the shop, which may run faster than the clock on the wall. */
+function RetryAfter({ at }: { at: number }) {
+  const seconds = Math.max(0, Math.ceil((at - useNow()) / 1000));
+  return <bdi className="font-mono text-[0.8125rem] font-semibold text-low">{seconds > 0 ? T(`Retry-After: ${num(seconds)} s`, `Retry-After: ${num(seconds)} ثانیه`) : T("Sent again", "دوباره فرستاده شد")}</bdi>;
 }

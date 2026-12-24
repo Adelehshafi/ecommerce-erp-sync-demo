@@ -2,6 +2,7 @@ import { useState, type FormEvent } from "react";
 import { FileText, Minus, Plus, Truck, X } from "lucide-react";
 import { ago, comma, money, normalizePhone, num } from "../lib/format";
 import { T } from "../lib/lang";
+import { useKept } from "../lib/session";
 import { shop, useNow, useShop } from "../shop";
 import { calculate } from "../sim/money";
 import type { ApiFailure, OrderStatus, OrderSummary, VariantView } from "../sim/types";
@@ -18,7 +19,7 @@ const statusChip: Record<OrderStatus, { tone: Tone; text: string }> = {
 export function Orders({ selected }: { selected: string }) {
   const { dashboard: { orders } } = useShop();
   const now = useNow();
-  const [open, setOpen] = useState<{ view: "checkout" } | { view: "invoice" | "label"; number: string } | null>(null);
+  const [open, setOpen] = useKept<{ view: "checkout" } | { view: "invoice" | "label"; number: string } | null>("orders.open", null);
   const [notice, setNotice] = useState<{ tone: Tone; text: string } | null>(null);
   const close = (): void => setOpen(null);
 
@@ -30,7 +31,7 @@ export function Orders({ selected }: { selected: string }) {
   return (
     <div>
       <div className="flex flex-wrap items-center gap-3 p-4">
-        <p className="min-w-0 flex-1 basis-60 text-muted">{T("Every order has a printable invoice with a tax number and a shipping label.", "هر سفارش یک فاکتور چاپی با شمارهٔ مالیاتی و یک برچسب پستی دارد.")}</p>
+        <p className="min-w-0 flex-1 basis-60 text-muted">{T("Every order has a printable invoice with a check number, a QR code, and a shipping label.", "هر سفارش یک فاکتور چاپی با شمارهٔ مالیاتی و یک برچسب پستی دارد.")}</p>
         <Button look="solid" onClick={() => setOpen({ view: "checkout" })}><Plus size={17} aria-hidden />{T("New order", "سفارش تازه")}</Button>
       </div>
       <p aria-live="polite" className={cn("px-4 pb-3 text-[0.8125rem]", notice ? toneText(notice.tone) : "hidden")}>{notice?.text}</p>
@@ -63,13 +64,15 @@ export function Orders({ selected }: { selected: string }) {
   );
 }
 
+const NEW_CUSTOMER = { name: T("Olivia Brown", "مریم محمدی"), phone: T("+1 202 555 0145", "09500000005"), address: T("44 Pine Street, Seattle, WA 98101", "مشهد، بلوار سجاد، پلاک ۴۴") };
+
 const nameOf = ({ title, color, size }: VariantView): string => [title, color, `${T("size", "سایز")} ${num(Number(size))}`].join(comma);
 
 function Checkout({ first, onClose, onDone }: { first: string; onClose: () => void; onDone: (number: string) => void }) {
   const { dashboard: { variants } } = useShop();
   const inStock = variants.filter((variant) => variant.channels.site.stock > 0);
-  const [lines, setLines] = useState([{ sku: (inStock.find((variant) => variant.sku === first) ?? inStock[0])?.sku ?? first, quantity: 1 }]);
-  const [customer, setCustomer] = useState({ name: T("Maryam Mohammadi", "مریم محمدی"), phone: T("+98 950 000 0005", "09500000005"), address: T("44 Sajjad Boulevard, Mashhad", "مشهد، بلوار سجاد، پلاک ۴۴") });
+  const [lines, setLines] = useKept("checkout.lines", () => [{ sku: (inStock.find((variant) => variant.sku === first) ?? inStock[0])?.sku ?? first, quantity: 1 }]);
+  const [customer, setCustomer] = useKept("checkout.customer", NEW_CUSTOMER);
   // One key per form: pressing the button twice cannot place two orders.
   const [key, setKey] = useState(() => crypto.randomUUID());
   const [failure, setFailure] = useState<{ phone?: string; order?: string }>({});
@@ -106,9 +109,9 @@ function Checkout({ first, onClose, onDone }: { first: string; onClose: () => vo
               <li key={sku} className="flex flex-wrap items-center gap-3 py-2">
                 <p className="min-w-0 flex-1 basis-44 leading-7">{nameOf(variant)}<br /><span className="font-bold">{money(variant.final_price)}</span></p>
                 <span className="inline-flex items-center rounded-label border border-line">
-                  <button type="button" aria-label={T("One fewer", "یکی کمتر")} disabled={quantity === 1} onClick={() => set(quantity - 1)} className="grid size-10 place-items-center disabled:opacity-35"><Minus size={16} aria-hidden /></button>
+                  <button type="button" aria-label={T("One fewer", "یکی کمتر")} disabled={quantity === 1} onClick={() => set(quantity - 1)} className="grid size-10 max-md:size-11 place-items-center disabled:opacity-35"><Minus size={16} aria-hidden /></button>
                   <span className="min-w-7 text-center font-bold">{num(quantity)}</span>
-                  <button type="button" aria-label={T("One more", "یکی بیشتر")} disabled={quantity >= variant.channels.site.stock} onClick={() => set(quantity + 1)} className="grid size-10 place-items-center disabled:opacity-35"><Plus size={16} aria-hidden /></button>
+                  <button type="button" aria-label={T("One more", "یکی بیشتر")} disabled={quantity >= variant.channels.site.stock} onClick={() => set(quantity + 1)} className="grid size-10 max-md:size-11 place-items-center disabled:opacity-35"><Plus size={16} aria-hidden /></button>
                 </span>
                 <Button look="quiet" small aria-label={T("Remove from order", "حذف از سفارش")} disabled={lines.length === 1} onClick={() => edit(lines.filter((line) => line.sku !== sku))} className="px-2"><X size={16} aria-hidden /></Button>
               </li>
@@ -130,7 +133,7 @@ function Checkout({ first, onClose, onDone }: { first: string; onClose: () => vo
         <Field label={T("Address", "نشانی")}><input required value={customer.address} onChange={(event) => setCustomer({ ...customer, address: event.target.value })} className={inputStyle} /></Field>
         <dl className="space-y-1 rounded-label bg-floor p-3">
           <div className="flex justify-between"><dt className="text-muted">{T("Subtotal", "جمع کالاها")}</dt><dd>{money(totals.net)}</dd></div>
-          <div className="flex justify-between"><dt className="text-muted">{T("VAT, 10%", "مالیات بر ارزش افزوده، ۱۰٪")}</dt><dd>{money(totals.vat)}</dd></div>
+          <div className="flex justify-between"><dt className="text-muted">{T("Sales tax or VAT, 10% sample rate", "مالیات بر ارزش افزوده، ۱۰٪")}</dt><dd>{money(totals.vat)}</dd></div>
           <div className="flex justify-between text-base font-extrabold"><dt>{T("Total", "مبلغ پرداختی")}</dt><dd>{money(totals.total)}</dd></div>
         </dl>
         {failure.order && <p role="alert" className="text-[0.8125rem] leading-6 text-out">{failure.order}</p>}

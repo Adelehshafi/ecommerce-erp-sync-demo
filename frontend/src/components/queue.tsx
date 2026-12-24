@@ -1,5 +1,5 @@
 import { RotateCw } from "lucide-react";
-import { comma, counted, fromNow, money, num } from "../lib/format";
+import { comma, counted, fromNow, money, num, skuText } from "../lib/format";
 import { T } from "../lib/lang";
 import { shop, useNow, useShop } from "../shop";
 import { drivers } from "../sim/drivers";
@@ -36,14 +36,14 @@ export function Queue() {
   const now = useNow();
   const { messages, unmapped_codes: codes, accounting } = dashboard;
   const holds = groupHolds(dashboard);
-  const place = { erp: drivers[accounting.driver].name, site: T("the website", "سایت"), torob: T("Torob", "ترب") };
+  const place = { erp: drivers[accounting.driver].name, site: T("the website", "سایت"), torob: T("Google Shopping", "ترب") };
 
   return (
     <div className="divide-y divide-line">
       <section className="p-4">
         <h3 className="font-bold">{T("Waiting for your decision", "منتظر تصمیم شما")}</h3>
         {holds.length === 0 && codes.length === 0 && (
-          <p className="mt-1 text-muted">{T("Nothing is waiting. Drop a zero from a price under “Prices and Torob” to see what shows up here.", "چیزی منتظر نیست. در بخش «قیمت و ترب» یک صفر از قیمت جا بیندازید تا ببینید اینجا چه می‌آید.")}</p>
+          <p className="mt-1 text-muted">{T("Nothing is waiting. Drop a zero from a price under “Prices and Google Shopping” to see what shows up here.", "چیزی منتظر نیست. در بخش «قیمت و ترب» یک صفر از قیمت جا بیندازید تا ببینید اینجا چه می‌آید.")}</p>
         )}
         <ul className="mt-2 space-y-4">
           {holds.map(({ name, sizes, hold, ids }) => (
@@ -80,7 +80,7 @@ export function Queue() {
             const isOpen = message.status === "pending" || message.status === "dead";
             return (
               <li key={message.id} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-1 px-4 py-2 md:grid-cols-[minmax(0,1fr)_11rem_minmax(0,1.2fr)_8rem]">
-                <p className="leading-6"><span className="font-semibold">{T("To", "به")} {place[message.channel]}</span> <bdi dir="ltr" className="text-[0.8125rem] text-muted">{message.subject}</bdi></p>
+                <p className="leading-6"><span className="font-semibold">{T("To", "به")} {place[message.channel]}</span> <bdi dir="ltr" className="text-[0.8125rem] text-muted">{skuText(message.subject)}</bdi></p>
                 <div><Chip tone={tone}>{text}</Chip></div>
                 <p className="text-[0.8125rem] leading-6 text-muted">
                   {counted(message.attempts, "attempt", "تلاش")}{message.last_error && <>{comma}<bdi dir="ltr">{message.last_error}</bdi></>}{message.status === "pending" && `${comma}${T("next", "بعدی:")} ${fromNow(message.next_attempt_at, now)}`}

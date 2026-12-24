@@ -31,11 +31,11 @@ export const HOLOO_CUSTOMER = "bBAPNA12dg0=";
 const codeOf = (variant: Variant, driver: DriverName): string => variant.codes[driver];
 
 const holoo: Driver = {
-  name: T("Holoo", "هلو"),
-  label: T("Holoo", "هلو"),
+  name: T("QuickBooks", "هلو"),
+  label: T("QuickBooks", "هلو"),
   host: "http://192.168.1.10:8080/TncHoloo/api",
   // Holoo hands out opaque Base64 codes.
-  code: (id) => btoa(String.fromCharCode(108, 16, 7, 59, 14, 102, 113, id * 37 % 256, 123, 64, 30, id * 91 % 256)),
+  code: (id) => T(`800000${(id + 16).toString(16).toUpperCase()}-17${id * 37 % 90 + 10}`, btoa(String.fromCharCode(108, 16, 7, 59, 14, 102, 113, id * 37 % 256, 123, 64, 30, id * 91 % 256))),
   createInvoice: (order, amounts) => ({
     method: "POST",
     path: `${holoo.host}/Invoice/Invoice`,
@@ -52,7 +52,7 @@ const holoo: Driver = {
   }),
   invoiceNumber: ({ body }) => {
     const answer = body as { Success?: { ReturnParam1?: string }; Failure?: { Error?: string } };
-    return answer.Success?.ReturnParam1 ?? { refused: answer.Failure?.Error ?? T("Holoo did not book the invoice.", "هلو فاکتور را ثبت نکرد.") };
+    return answer.Success?.ReturnParam1 ?? { refused: answer.Failure?.Error ?? T("QuickBooks did not book the invoice.", "هلو فاکتور را ثبت نکرد.") };
   },
   findInvoice: (order) => ({
     method: "GET", path: `${holoo.host}/Invoice?type=1&date.from=${day(order)}&date.to=${day(order)}`, headers: { Authorization: "Bearer ••••••" },
@@ -69,8 +69,8 @@ const NO_DISCOUNTS = Object.fromEntries(
 const SEPIDAR_HEADERS = { GenerationVersion: "109", IntegrationID: "1042", ArbitraryCode: "••••••", EncArbitraryCode: "••••••", Authorization: "Bearer ••••••" };
 
 const sepidar: Driver = {
-  name: T("Sepidar", "سپیدار"),
-  label: T("Sepidar System", "سپیدار سیستم"),
+  name: T("NetSuite", "سپیدار"),
+  label: T("NetSuite", "سپیدار سیستم"),
   host: "http://192.168.1.10:7373/api",
   code: (id) => String(300 + id),
   createInvoice: (order, amounts) => ({
@@ -96,7 +96,7 @@ const sepidar: Driver = {
 
 const rest: Driver = {
   name: T("the accounting software", "نرم‌افزار حسابداری"),
-  label: T("Custom REST service", "وب‌سرویس اختصاصی REST"),
+  label: T("Square or custom REST", "وب‌سرویس اختصاصی REST"),
   host: "https://erp.example",
   code: (id) => String(1000 + id),
   createInvoice: (order) => ({

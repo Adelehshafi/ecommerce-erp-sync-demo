@@ -6,7 +6,7 @@ One stock count shared by a physical store, its website, its accounting software
 
 > **Status:** Client-side interactive demo. No live backend or payments connected. This repository also contains the Laravel service and its tests, which you can run locally.
 
-![One shoe in the store, on the website, and on Torob](docs/board.jpg)
+![One shoe in the store, on the website, and on Google Shopping](docs/board.jpg)
 
 ## The business problem
 
@@ -16,10 +16,10 @@ A shop sells its last pair at the counter while someone else pays for it online.
 
 1. Press **Record an in-store sale** and watch the website and marketplace update.
 2. Turn off the store's internet and buy from the website. The message waits in the queue until the connection returns.
-3. Open **Web service simulator, queue, and error log** and run one of the eight scenarios.
-4. Under **Prices and Torob**, drop a zero from a price. The change is held for approval with `422`.
+3. Open **System & Security Inspector** at the bottom of the page and run one of the ten scenarios, including a `429` with a countdown and a blocked bot (`403`).
+4. Under **Prices and Google Shopping**, drop a zero from a price. The change is held for approval with `422`.
 5. Under **Orders and invoices**, create an order and print its invoice with a QR code.
-6. Switch to Persian with the **فارسی** button.
+6. Switch between English and Persian with **EN | FA**, or press Ctrl+K (⌘K on a Mac) for every command. English uses US dollars and US software names. Persian uses tomans and the Iranian market.
 
 ## Architecture and edge cases
 
@@ -54,7 +54,7 @@ Website order -+--> Event ID check --> One stock count --> Outgoing queue
 | Invoices are samples and are not valid for tax | Electronic tax submission and legal review |
 | No payment gateway is connected | Payments verified on the server, plus sign-in and secret storage |
 
-The connectors follow the Holoo, Sepidar, and Torob documentation and are tested with made-up responses. They have not been connected to real accounts, and there is no affiliation with these companies.
+The English page shows QuickBooks, NetSuite, Square, and Google Shopping as sample names. The connectors in `backend/` follow the Holoo, Sepidar, and Torob documentation and are tested with made-up responses. They have not been connected to real accounts, and there is no affiliation with these companies.
 
 ## Local preview
 
@@ -77,7 +77,7 @@ For the front end, run `npm install` and `npm run dev` inside `frontend/`.
 ## Credits
 
 - Photos from Pixabay: [white sneakers](https://pixabay.com/photos/sneakers-shoes-fitness-feet-sport-5408669/) and [tan sneakers](https://pixabay.com/photos/sneakers-shoes-fashion-fitness-5408644/) by WebTechExperts, [navy](https://pixabay.com/photos/hipster-ecommerce-shop-fashion-958805/) by WebDonut, [brown](https://pixabay.com/photos/shoes-brown-leather-fashion-2434210/) by rydv151, and [olive](https://pixabay.com/photos/shoes-footwear-leather-fashion-9041399/) by Gifennse. The backgrounds were evened out, and the text on the shoes was blurred.
-- The [Vazirmatn](https://github.com/rastikerdar/vazirmatn) typeface is used under the [OFL](frontend/src/fonts/OFL.txt) license.
+- The [Vazirmatn](https://github.com/rastikerdar/vazirmatn) typeface is used under the [OFL](frontend/src/fonts/OFL.txt) license, and so are Plus Jakarta Sans and JetBrains Mono.
 
 ## Related demos and contact
 

@@ -8,6 +8,20 @@
   font-display: swap;
 }
 
+@font-face {
+  font-family: "Plus Jakarta Sans";
+  src: url("./fonts/PlusJakartaSans.woff2") format("woff2");
+  font-weight: 200 800;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "JetBrains Mono";
+  src: url("./fonts/JetBrainsMono.woff2") format("woff2");
+  font-weight: 100 800;
+  font-display: swap;
+}
+
 /* A stockroom at night: petrol walls, cardboard boxes. The boxes are the only warm thing here;
    every other colour is a status. */
 :root {
@@ -27,6 +41,28 @@
   --console-height: min(26rem, 56dvh);
   /* The way the page reads: 1 to the right, -1 to the left. */
   --way: 1;
+  --sans: "Vazirmatn", Tahoma, sans-serif;
+  /* The shared tools (command palette, tour, trace, audit) wear the colours of this page. */
+  --dk-ink: var(--ink);
+  --dk-soft: var(--muted);
+  --dk-line: var(--line);
+  --dk-raise: var(--raised);
+  --dk-panel: var(--sheet);
+  --dk-accent: var(--wait);
+  --dk-on: var(--floor);
+  --dk-mono: "JetBrains Mono", ui-monospace, Consolas, monospace;
+  --dk-code-bg: var(--floor);
+  --dk-code-ink: var(--ink);
+  --dk-ok: var(--ok);
+  --dk-ok-bg: color-mix(in srgb, var(--ok) 14%, transparent);
+  --dk-warn: var(--low);
+  --dk-warn-bg: color-mix(in srgb, var(--low) 14%, transparent);
+  --dk-bad: var(--out);
+  --dk-bad-bg: color-mix(in srgb, var(--out) 14%, transparent);
+}
+
+:root[lang="en"] {
+  --sans: "Plus Jakarta Sans", "Vazirmatn", system-ui, sans-serif;
 }
 
 :root[dir="rtl"] {
@@ -50,8 +86,8 @@
 }
 
 @theme inline {
-  --font-sans: "Vazirmatn", Tahoma, sans-serif;
-  --font-mono: ui-monospace, "Cascadia Mono", Consolas, monospace;
+  --font-sans: var(--sans);
+  --font-mono: "JetBrains Mono", ui-monospace, "Cascadia Mono", Consolas, monospace;
   --color-floor: var(--floor);
   --color-sheet: var(--sheet);
   --color-raised: var(--raised);
@@ -70,6 +106,7 @@
 @layer base {
   html {
     scroll-behavior: smooth;
+    scroll-padding-bottom: 4rem;
     -webkit-text-size-adjust: 100%;
   }
   body {
@@ -78,6 +115,7 @@
     font-family: var(--font-sans);
     font-size: 0.9375rem;
     line-height: 1.8;
+    font-variant-numeric: tabular-nums;
   }
   html[lang="en"] body {
     line-height: 1.65;
@@ -427,4 +465,21 @@
 /* The part of the price ladder below the agreed margin. */
 .ladder-loss {
   background: repeating-linear-gradient(135deg, color-mix(in srgb, var(--out) 32%, transparent) 0 2px, transparent 2px 6px);
+}
+
+.skip-link {
+  position: fixed;
+  inset-inline-start: 0.75rem;
+  top: 0.75rem;
+  z-index: 50;
+  padding: 0.6rem 1rem;
+  border-radius: 3px;
+  background: var(--ink);
+  color: var(--floor);
+  font-weight: 700;
+  transform: translateY(-200%);
+}
+
+.skip-link:focus {
+  transform: none;
 }

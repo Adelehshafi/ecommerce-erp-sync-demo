@@ -41,7 +41,7 @@ export function inspectPrice(current: number, proposed: number, cost: number): P
 }
 
 export const riskMessage: Record<PriceRisk, string> = {
-  tenfold: T("The new price is exactly ten times or one tenth of the current price. A zero was probably added or dropped, or rials and tomans were mixed up.", "قیمت جدید دقیقاً ده برابر یا یک‌دهم قیمت فعلی است. احتمالاً ریال و تومان جابه‌جا شده یا یک صفر کم و زیاد است."),
+  tenfold: T("The new price is exactly ten times or one tenth of the current price. A zero was probably added or dropped, or the decimal point was in the wrong place.", "قیمت جدید دقیقاً ده برابر یا یک‌دهم قیمت فعلی است. احتمالاً ریال و تومان جابه‌جا شده یا یک صفر کم و زیاد است."),
   below_floor: T("The new price is below the minimum margin.", "قیمت جدید از کف سود تعیین‌شده پایین‌تر است."),
   deviation: T("The new price differs from the current price by more than the allowed limit.", "اختلاف قیمت جدید با قیمت فعلی از حد مجاز بیشتر است."),
 };

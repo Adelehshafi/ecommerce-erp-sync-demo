@@ -14,9 +14,10 @@
 
 1. «ثبت فاکتور فروش حضوری» را بزنید و ببینید موجودی سایت و ترب چطور عوض می‌شود.
 2. اینترنت مغازه را قطع کنید و از سایت بخرید. پیام در صف می‌ماند و بعد از وصل شدن می‌رود.
-3. «کنسول شبیه‌ساز وب‌سرویس، صف و لاگ خطاها» را باز کنید و یکی از هشت سناریو را اجرا کنید.
-4. زبانهٔ «کد قبل و بعد» کد معمول و کد همین پروژه را برای چهار خطای رایج کنار هم نشان می‌دهد؛ متن کد از فایل‌های واقعی پوشهٔ `backend` خوانده می‌شود.
+3. «بازرس سیستم و امنیت» را از پایین صفحه باز کنید و یکی از ده سناریو را اجرا کنید؛ خطای ۴۲۹ با شمارش معکوس و ربات مسدودشده (۴۰۳) هم هست.
+4. زبانهٔ «مقایسهٔ کد» کد معمول و کد همین پروژه را برای چهار خطای رایج کنار هم نشان می‌دهد؛ متن کد از فایل‌های واقعی پوشهٔ `backend` خوانده می‌شود.
 5. در «سفارش و فاکتور» یک سفارش بسازید و فاکتور یا برچسب پستی‌اش را چاپ کنید.
+6. با Ctrl+K همهٔ فرمان‌ها باز می‌شود و دکمهٔ EN | FA زبان را عوض می‌کند.
 
 ## خطاها، راه‌حل و تست هر کدام
 
@@ -91,6 +92,6 @@ cd frontend && npm run check && npm run test:browser
 ## منابع
 
 - عکس‌ها از Pixabay: [کتانی سفید](https://pixabay.com/photos/sneakers-shoes-fitness-feet-sport-5408669/) و [عسلی](https://pixabay.com/photos/sneakers-shoes-fashion-fitness-5408644/) از WebTechExperts، [سرمه‌ای](https://pixabay.com/photos/hipster-ecommerce-shop-fashion-958805/) از WebDonut، [قهوه‌ای](https://pixabay.com/photos/shoes-brown-leather-fashion-2434210/) از rydv151، [زیتونی](https://pixabay.com/photos/shoes-footwear-leather-fashion-9041399/) از Gifennse. پس‌زمینه‌ها یک‌دست و نوشته‌های روی کفش محو شده‌اند.
-- قلم [وزیرمتن](https://github.com/rastikerdar/vazirmatn) با مجوز [OFL](frontend/src/fonts/OFL.txt).
+- قلم [وزیرمتن](https://github.com/rastikerdar/vazirmatn) با مجوز [OFL](frontend/src/fonts/OFL.txt)؛ قلم‌های Plus Jakarta Sans و JetBrains Mono هم همین مجوز را دارند.
 
 </div>

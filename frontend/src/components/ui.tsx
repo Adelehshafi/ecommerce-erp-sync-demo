@@ -29,7 +29,7 @@ export function Button({ look = "line", small, className, ...rest }: ButtonProps
       type="button"
       className={cn(
         "inline-flex items-center justify-center gap-2 rounded-label font-semibold transition-[background-color,transform,opacity] duration-150 active:translate-y-px disabled:opacity-45",
-        small ? "min-h-9 px-3 text-[0.8125rem]" : "min-h-11 px-4 text-sm",
+        small ? "min-h-9 max-md:min-h-11 px-3 text-[0.8125rem]" : "min-h-11 px-4 text-sm",
         look === "solid" && "bg-ink text-floor hover:bg-ink/88",
         look === "line" && "border border-line bg-sheet hover:bg-raised",
         look === "quiet" && "text-muted hover:bg-raised hover:text-ink",
@@ -88,7 +88,7 @@ export function Choice<T extends string>({ label, value, options, onChange, clas
       {options.map((option) => (
         <label key={option.value} className="relative flex-auto">
           <input type="radio" name={label} value={option.value} checked={option.value === value} onChange={() => onChange(option.value)} className="peer absolute inset-0 cursor-pointer opacity-0" />
-          <span className="flex min-h-9 items-center justify-center rounded-label px-3 text-center text-[0.8125rem] leading-5 font-semibold text-muted transition-colors peer-checked:bg-raised peer-checked:text-ink peer-focus-visible:outline-2 peer-focus-visible:outline-ink peer-hover:text-ink">
+          <span className="flex min-h-9 max-md:min-h-11 items-center justify-center rounded-label px-3 text-center text-[0.8125rem] leading-5 font-semibold text-muted transition-colors peer-checked:bg-raised peer-checked:text-ink peer-focus-visible:outline-2 peer-focus-visible:outline-ink peer-hover:text-ink">
             {option.label}
           </span>
         </label>
@@ -99,7 +99,7 @@ export function Choice<T extends string>({ label, value, options, onChange, clas
 
 export function Switch({ on, onChange, children }: { on: boolean; onChange: (on: boolean) => void; children: ReactNode }) {
   return (
-    <button type="button" role="switch" aria-checked={on} onClick={() => onChange(!on)} className="inline-flex min-h-9 items-center gap-2 rounded-label text-[0.8125rem] font-semibold">
+    <button type="button" role="switch" aria-checked={on} onClick={() => onChange(!on)} className="inline-flex min-h-9 max-md:min-h-11 items-center gap-2 rounded-label text-[0.8125rem] font-semibold">
       <span aria-hidden className={cn("relative h-5 w-9 rounded-full transition-colors duration-200", on ? "bg-ok" : "bg-out")}>
         <span className={cn("absolute top-0.5 size-4 rounded-full bg-floor transition-[inset-inline-start] duration-200", on ? "start-[1.125rem]" : "start-0.5")} />
       </span>
@@ -130,7 +130,7 @@ export function Dialog({ title, onClose, children, wide, actions }: { title: str
       <header className="no-print sticky top-0 z-10 flex items-center gap-2 border-b border-line bg-sheet px-4 py-2.5">
         <h2 className="me-auto text-base font-bold">{title}</h2>
         {actions}
-        <Button look="quiet" small onClick={onClose} aria-label={T("Close", "بستن")} className="px-2"><X size={18} aria-hidden /></Button>
+        <Button look="quiet" small onClick={onClose} aria-label={T("Close", "بستن")} className="px-2 max-md:min-w-11"><X size={18} aria-hidden /></Button>
       </header>
       {children}
     </dialog>,

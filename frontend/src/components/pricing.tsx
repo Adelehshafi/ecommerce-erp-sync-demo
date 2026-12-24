@@ -2,6 +2,8 @@ import { useState, type FormEvent } from "react";
 import { Check, Copy, RefreshCw } from "lucide-react";
 import { comma, counted, money, num, priceInput, readPrice } from "../lib/format";
 import { T } from "../lib/lang";
+import { feedView } from "../lib/market";
+import { useKept } from "../lib/session";
 import { photo, shop, useShop } from "../shop";
 import { riskMessage, withoutVat } from "../sim/money";
 import type { VariantView } from "../sim/types";
@@ -30,7 +32,7 @@ function shoesOf(variants: VariantView[]): Shoe[] {
 }
 
 function verdict({ price, floor, others }: Shoe): { tone: Tone; text: string; target?: number; action?: string } {
-  if (price <= others) return { tone: "ok", text: T("Lowest price on Torob", "ارزان‌ترین در ترب") };
+  if (price <= others) return { tone: "ok", text: T("Lowest price on Google Shopping", "ارزان‌ترین در ترب") };
   if (others >= floor) return { tone: "low", text: T(`${money(price - others)} more expensive`, `${money(price - others)} گران‌تر`), target: others, action: T("Match the price", "هم‌قیمت شو") };
   if (price > floor) return { tone: "out", text: T("Competitor is below your floor", "رقیب زیر کف سود شماست"), target: floor, action: T("Lower to the floor price", "تا کف سود پایین بیا") };
   return { tone: "idle", text: T("At the floor; do not go lower", "روی کف سود؛ پایین‌تر نروید") };
@@ -49,7 +51,7 @@ export function Pricing({ selected, onSelect }: { selected: string; onSelect: (s
 
     setNotice(!answer ? { tone: "low", text: T("The store is offline. The new price will arrive once it reconnects.", "اینترنت مغازه قطع است. قیمت تازه بعد از وصل شدن می‌رسد.") }
       : held ? { tone: "out", text: T(`Held for review. ${riskMessage[held.risk]} Decide under “Queue and errors.”`, `نگه داشته شد. ${riskMessage[held.risk]} در بخش «صف و خطاها» تصمیم بگیرید.`) }
-      : { tone: "ok", text: T("The new price was accepted and is on its way to the website and Torob.", "قیمت تازه پذیرفته شد و به سایت و ترب می‌رود.") });
+      : { tone: "ok", text: T("The new price was accepted and is on its way to the website and Google Shopping.", "قیمت تازه پذیرفته شد و به سایت و ترب می‌رود.") });
   };
 
   return (
@@ -57,7 +59,7 @@ export function Pricing({ selected, onSelect }: { selected: string; onSelect: (s
       <section aria-label={T("Price comparison", "مقایسهٔ قیمت")}>
         <h3 className="font-bold">{T("Your prices next to the lowest competitor", "قیمت شما کنار ارزان‌ترین فروشگاه دیگر")}</h3>
         <p className="mt-1 max-w-[70ch] text-[0.8125rem] leading-6 text-muted">
-          {T("Competitor prices are made up. Torob does not provide them through its API, so in a real project they must be entered by hand or come from an authorized source.", "قیمت رقیب‌ها ساختگی است؛ ترب آن را با وب‌سرویس نمی‌دهد و در کار واقعی باید دستی یا از منبع مجاز وارد شود.")}
+          {T("Competitor prices are made up. In a real project, they must be entered by hand or come from an authorized source.", "قیمت رقیب‌ها ساختگی است؛ ترب آن را با وب‌سرویس نمی‌دهد و در کار واقعی باید دستی یا از منبع مجاز وارد شود.")}
         </p>
         <ul className="mt-3 divide-y divide-line border-y border-line">
           {shoes.map((shoe) => {
@@ -115,8 +117,14 @@ function Ladder({ price, floor, others }: Shoe) {
 }
 
 function PriceForm({ shoe, onChange }: { shoe: Shoe; onChange: (finalPrice: number) => void }) {
-  const [text, setText] = useState(() => priceInput(shoe.price));
+  // The amount is kept, not the text, because the other language writes it in another currency.
+  const [draft, setDraft] = useKept(`price.${shoe.image}`, shoe.price);
+  const [text, setShown] = useState(() => priceInput(draft));
   const price = readPrice(text);
+  const setText = (next: string): void => {
+    setShown(next);
+    setDraft(readPrice(next));
+  };
 
   const submit = (event: FormEvent): void => {
     event.preventDefault();
@@ -127,7 +135,7 @@ function PriceForm({ shoe, onChange }: { shoe: Shoe; onChange: (finalPrice: numb
     <form onSubmit={submit}>
       <h3 className="font-bold">{T("Change the price in the accounting software", "تغییر قیمت در نرم‌افزار حسابداری")}</h3>
       <p className="mb-3 text-[0.8125rem] text-muted">{shoe.name}</p>
-      <Field label={T("New price including VAT (USD)", "قیمت تازه با مالیات (تومان)")}>
+      <Field label={T("New price including tax (USD)", "قیمت تازه با مالیات (تومان)")}>
         <input
           inputMode={T("decimal", "numeric") as "decimal" | "numeric"}
           autoComplete="off"
@@ -155,12 +163,12 @@ function TorobSync() {
   return (
     <div className="border-t border-line pt-4">
       <Button look="solid" disabled={state === "busy"} onClick={() => void sync()} className="w-full">
-        <RefreshCw size={16} aria-hidden className={cn(state === "busy" && "animate-spin")} />{T("Sync prices with Torob now", "همگام‌سازی فوری قیمت با ربات ترب")}
+        <RefreshCw size={16} aria-hidden className={cn(state === "busy" && "animate-spin")} />{T("Sync prices with Google Shopping now", "همگام‌سازی فوری قیمت با ربات ترب")}
       </Button>
       <p aria-live="polite" className="mt-2 min-h-12 text-[0.8125rem] leading-6 text-muted">
-        {state === "idle" ? T("We tell Torob which pages have changed. Its crawler then comes back to read the prices.", "به ترب خبر می‌دهیم کدام صفحه‌ها عوض شده؛ ربات ترب برمی‌گردد و قیمت‌ها را می‌خواند.")
-          : state === "busy" ? T("Waiting for Torob", "در صف ترب")
-          : <span className="text-ok">{T(`Torob’s crawler read ${num(state.products)} items. Response time: ${num(state.ms)} ms (simulated).`, `ربات ترب ${num(state.products)} کالا را خواند؛ زمان پاسخ ${num(state.ms)} میلی‌ثانیه (شبیه‌سازی).`)}</span>}
+        {state === "idle" ? T("We tell Google which products have changed. Its crawler then comes back to read the prices.", "به ترب خبر می‌دهیم کدام صفحه‌ها عوض شده؛ ربات ترب برمی‌گردد و قیمت‌ها را می‌خواند.")
+          : state === "busy" ? T("Waiting for Google", "در صف ترب")
+          : <span className="text-ok">{T(`Google’s crawler read ${num(state.products)} items. Response time: ${num(state.ms)} ms (simulated).`, `ربات ترب ${num(state.products)} کالا را خواند؛ زمان پاسخ ${num(state.ms)} میلی‌ثانیه (شبیه‌سازی).`)}</span>}
       </p>
     </div>
   );
@@ -170,7 +178,7 @@ function FeedPreview() {
   useShop();
   const [copied, setCopied] = useState<boolean | null>(null);
   const feed = shop.feed();
-  const json = JSON.stringify(feed, null, 2);
+  const json = JSON.stringify(feedView(feed), null, 2);
 
   const copy = async (): Promise<void> => {
     setCopied(await navigator.clipboard.writeText(json).then(() => true, () => false));
@@ -178,10 +186,10 @@ function FeedPreview() {
   };
 
   return (
-    <section aria-label={T("Torob feed", "خروجی ترب")} className="min-w-0 lg:col-span-2">
+    <section aria-label={T("Google Shopping feed", "خروجی ترب")} className="min-w-0 lg:col-span-2">
       <div className="flex flex-wrap items-center gap-3">
-        <h3 className="font-bold">{T("JSON feed for Torob", "خروجی JSON برای ترب")}</h3>
-        <p className="min-w-0 flex-1 basis-60 text-[0.8125rem] text-muted">{T(`${num(feed.products.length)} items in the format of Torob’s Product API, version 3. Prices are in tomans.`, `${num(feed.products.length)} کالا، با ساختار Product API نسخهٔ ۳ ترب`)}</p>
+        <h3 className="font-bold">{T("JSON feed for Google Shopping", "خروجی JSON برای ترب")}</h3>
+        <p className="min-w-0 flex-1 basis-60 text-[0.8125rem] text-muted">{T(`${num(feed.products.length)} items in the style of a Merchant Center product feed. Prices are in US dollars.`, `${num(feed.products.length)} کالا، با ساختار Product API نسخهٔ ۳ ترب`)}</p>
         <Button small onClick={() => void copy()}>
           {copied ? <Check size={16} aria-hidden /> : <Copy size={16} aria-hidden />}
           {copied === null ? T("Copy feed", "کپی خروجی") : copied ? T("Copied", "کپی شد") : T("Blocked by the browser", "مرورگر اجازه نداد")}

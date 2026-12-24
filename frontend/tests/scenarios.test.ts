@@ -102,3 +102,17 @@ test("the first visit shows five wrong numbers and one button repairs them", asy
   await shop.until(() => shop.getSnapshot().dashboard.variants.every((variant) => variant.channels.site.state === "synced" && variant.channels.torob.state === "synced"));
   assert.equal(wrong(), 0);
 });
+
+test("a website that asks for a pause gets the update once, later", async () => {
+  const { shop, variant, statuses } = await run("limit");
+  assert.deepEqual(statuses, [202, 429, 200]);
+  assert.equal(variant.listings.site.stock, 6);
+  assert.equal(shop.clock.speed, 1);
+});
+
+test("a bot is stopped at the door and holds no stock", async () => {
+  const { shop, variant, statuses } = await run("bot");
+  assert.deepEqual(statuses, [422, 403]);
+  assert.deepEqual([variant.onHand, variant.reserved], [1, 0]);
+  assert.equal(shop.getSnapshot().exchanges.filter((one) => one.response.status === 403).length, 7);
+});

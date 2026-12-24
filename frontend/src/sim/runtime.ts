@@ -54,6 +54,17 @@ export interface OrderAnswer extends HttpResponse<OrderSummary | ApiFailure> {
   key: string;
 }
 
+export interface SavedRuntime {
+  shop: ReturnType<Shop["save"]>;
+  world: ReturnType<World["save"]>;
+  exchanges: Exchange[];
+  lastId: number;
+  repairsItself: boolean;
+  /** The time in the shop and on the wall when the page closed. */
+  shopTime: number;
+  realTime: number;
+}
+
 interface Forgery {
   secret?: string;
   signedAt?: number;
@@ -61,8 +72,12 @@ interface Forgery {
 
 /** While the shop is cut off, one second on the page is one minute in the shop. */
 const OUTAGE_SPEED = MINUTE / 1000;
+/** Order attempts from one address before the guard in front of the website stops them. */
+export const TRIES_PER_ADDRESS = 5;
 const LATENCY: Record<Party, [number, number]> = { panel: [12, 30], shop: [240, 600], site: [180, 420], torob: [120, 380] };
 const PLACES: Record<Channel, "shop" | "site" | "torob"> = { erp: "shop", site: "site", torob: "torob" };
+
+const SAYS = { blocked: T("Too many order attempts from this address.", "از این نشانی بیش از حد سفارش فرستاده شده است.") };
 
 const pause = (ms: number): Promise<void> => new Promise((resolve) => { setTimeout(resolve, ms); });
 
@@ -216,10 +231,47 @@ export class Runtime {
 
   competitor = (image: string): number => COMPETITORS[image];
 
+  // --- For another language ------------------------------------------------------------------
+
+  save = (): SavedRuntime => ({
+    shop: this.shop.save(), world: this.world.save(), exchanges: this.exchanges.slice(0, 60), lastId: this.lastId, repairsItself: this.repairsItself,
+    shopTime: this.clock.now(), realTime: Date.now(),
+  });
+
+  load(saved: SavedRuntime, reconnect = false): void {
+    this.clock.travel(saved.shopTime + Date.now() - saved.realTime - this.clock.now());
+    this.shop.load(saved.shop);
+    this.world.load(saved.world);
+    this.exchanges = saved.exchanges;
+    this.lastId = saved.lastId;
+    this.repairsItself = saved.repairsItself;
+    this.clock.setSpeed(this.world.online ? 1 : OUTAGE_SPEED);
+    this.changed();
+    if (reconnect) void this.setLine(true);
+  }
+
+  clearExchanges = (): void => {
+    this.exchanges = [];
+    this.changed();
+  };
+
   // --- For the scenarios ---------------------------------------------------------------------
 
   /** Sends one event from the shop, signed. A scenario may forge the signature or its time. */
   fromShop = (event: AccountingEvent, label: string, forge: Forgery = {}): Promise<HttpResponse<EventOutcome>> => this.receive("shop", label, this.signed(event, forge));
+
+  /**
+   * A script that hammers the order form. The guard is a rule of the web server in front of the
+   * website, so it answers before the request reaches our service.
+   */
+  async knock(sku: string, address: string, attempt: number): Promise<HttpResponse> {
+    const request: HttpRequest = {
+      method: "POST", path: "/api/orders", headers: { "X-Forwarded-For": address, "Idempotency-Key": crypto.randomUUID() },
+      body: { items: [{ sku, quantity: 1 }], customer: { name: "test", phone: "000" } },
+    };
+    const guard = attempt > TRIES_PER_ADDRESS ? { status: 403, body: { code: "BOT_BLOCKED", message: SAYS.blocked } } : undefined;
+    return this.receive("site", T("Order?", "سفارش؟"), request, guard);
+  }
 
   /** Resolves when a condition about the shop comes true. */
   async until(condition: () => boolean, limitMs = 20_000): Promise<void> {
@@ -249,10 +301,10 @@ export class Runtime {
     return null;
   }
 
-  private async receive<T>(party: "shop" | "site" | "torob", label: string, request: HttpRequest): Promise<HttpResponse<T>> {
+  private async receive<T>(party: "shop" | "site" | "torob", label: string, request: HttpRequest, guard?: HttpResponse): Promise<HttpResponse<T>> {
     const land = this.launch(`${party}-hub`, label);
     await pause(this.flightMs);
-    const response = this.shop.handle(request) as HttpResponse<T>;
+    const response = (guard ?? this.shop.handle(request)) as HttpResponse<T>;
     this.log("in", party, request, response, 18 + Math.round(this.random() * 42));
     land();
     this.pump();
