@@ -1,90 +1,86 @@
-# Store, Website, Accounting, and Torob Stock Sync
+# OmniSync Pro
 
-**English** | [فارسی](README.fa.md)
+One stock count shared by a physical store, its website, its accounting software, and a price comparison site.
 
-OmniSync keeps one stock count in step across a physical store, its website, the store's accounting software, and a price comparison site, so the shop never sells a pair of shoes it no longer has.
+**[Open the live demo](https://adelehshafi.github.io/ecommerce-erp-sync-demo/)** · [Persian version](https://adelehshafi.github.io/ecommerce-erp-sync-demo/?lang=fa) · [Persian README](README.fa.md)
 
-The connectors are written for the Iranian market: Holoo and Sepidar are widely used accounting programs there, and Torob is a price comparison site. The same design works with any accounting software and marketplace that offer an API.
-
-**[View the live demo](https://adelehshafi.github.io/ecommerce-erp-sync-demo/)**
+> **Status:** Client-side interactive demo. No live backend or payments connected. This repository also contains the Laravel service and its tests, which you can run locally.
 
 ![One shoe in the store, on the website, and on Torob](docs/board.jpg)
 
-> The store, customers, and competitor prices are made up. The live demo runs on static hosting without PHP, so the same rules are simulated in the browser. The Laravel code is in the `backend` folder. This demo has not been connected to a real Holoo, Sepidar, WooCommerce, or Torob account and has no official affiliation with any of them.
+## The business problem
 
-## Where to start
+A shop sells its last pair at the counter while someone else pays for it online. The internet drops, a message arrives twice, and each system now shows a different number. The result is a cancelled order and an unhappy customer.
 
-1. Press **Record an in-store sale** and watch the stock change on the website and Torob.
-2. Turn off the store's internet and buy from the website. The message waits in the queue and goes out when the connection returns.
+## Try it in 60 seconds
+
+1. Press **Record an in-store sale** and watch the website and marketplace update.
+2. Turn off the store's internet and buy from the website. The message waits in the queue until the connection returns.
 3. Open **Web service simulator, queue, and error log** and run one of the eight scenarios.
-4. The **Code before and after** tab compares the usual code with this project's code for four common failures. The code is read from the real files in the `backend` folder.
-5. Under **Orders and invoices**, create an order and print its invoice or shipping label.
+4. Under **Prices and Torob**, drop a zero from a price. The change is held for approval with `422`.
+5. Under **Orders and invoices**, create an order and print its invoice with a QR code.
+6. Switch to Persian with the **فارسی** button.
 
-![The scenario with two customers and one last pair](docs/console.jpg)
+## Architecture and edge cases
 
-![The usual code next to this project's code](docs/code.jpg)
+| Problem or failure | How the demo handles it | Production pattern |
+| --- | --- | --- |
+| One sale is reported three times | A unique event ID lets it count once | Event ID saved in the same transaction as the stock change ([test](backend/tests/Feature/ShopEventsTest.php)) |
+| An old stock count arrives late | Sequence numbers reject it | Ordered updates for each item ([test](backend/tests/Feature/ShopEventsTest.php)) |
+| The store goes offline | Messages wait and are sent on return | Durable queue that does not give up after a few tries |
+| A zero is dropped from a price | Large changes wait for a manager | Approval limits on the server ([test](backend/tests/Feature/PriceTest.php)) |
+| A forged request changes stock | The Laravel service checks a signature that includes the time | HMAC-signed webhooks with key rotation ([test](backend/tests/Feature/ShopEventsTest.php)) |
 
-## Failures, fixes, and tests
+## Flow
 
-| Failure | Fix | Test |
-|---|---|---|
-| The last pair is sold twice | Checking and reducing the stock is a single database statement | [ConcurrencyTest](backend/tests/Feature/ConcurrencyTest.php), with 8 real PHP processes |
-| An invoice is lost during a store outage | The message is saved in the same transaction as the order and sent again after 2 minutes, after 5 minutes, and then every 15 minutes, for up to 48 hours | [OutboxTest](backend/tests/Feature/OutboxTest.php) |
-| Holoo's answer is lost, and the invoice is booked twice | Before sending again, the service looks for the invoice in the accounting software | [AccountingSoftwareTest](backend/tests/Feature/AccountingSoftwareTest.php) |
-| One sale reduces the stock three times | A unique event ID is saved before anything changes | [ShopEventsTest](backend/tests/Feature/ShopEventsTest.php) |
-| An old stock count arrives late and brings a sold pair back | Sequence numbers for stock, counts, and prices | [ShopEventsTest](backend/tests/Feature/ShopEventsTest.php) |
-| A zero is dropped from a price | A tenfold change, a change of more than 25%, or a price below the floor waits for the manager's approval | [PriceTest](backend/tests/Feature/PriceTest.php) |
-| An invoice total is a rial or two short | Every amount is a whole number of rials, with no floating-point math | [MoneyTest](backend/tests/Unit/MoneyTest.php) |
-| A forged request changes the stock | An HMAC signature that includes the time | [ShopEventsTest](backend/tests/Feature/ShopEventsTest.php) |
-
-The "before" code was written for this demo and lives only in [tests/Legacy](backend/tests/Legacy), so the tests can prove that each failure really happens.
-
-## Technical decisions
-
-- **A message is not thrown away after three failures.** The store's computer is turned off at night. The message waits and goes out as soon as the store is heard from again.
-- **When the store does not respond, the website holds back one pair of each size.** That pair may have just been sold in the store. If a conflict still happens, the order is marked "Short on stock," and no wrong invoice is issued.
-- **A message names the item, not its stock.** The number is read when the message is sent, so an outdated number never reaches the website.
-- **Holoo and Sepidar do not send webhooks.** The service asks them for changes every minute, or a small program next to the software sends signed events.
-- **Torob does not provide competitor prices through its API.** That is why competitor prices are made up in this demo. The product feed follows [Torob's official documentation](https://github.com/torob/Torob-Sync) (version 3).
-- **English is the default, and Persian is one click away.** English shows US dollars at a fixed sample rate and Gregorian dates; Persian shows tomans and Jalali dates. Amounts are always stored in rials, and the API's messages follow the `Accept-Language` header.
-- **The page and Laravel share one contract.** [contracts/api.json](contracts/api.json) is generated from real Laravel responses, and the simulator is tested against it.
-
-![Sample invoice](docs/invoice.jpg)
-
-## Running it
-
-The simulated page, without PHP:
-
-```bash
-cd frontend
-npm install
-npm run dev
+```text
+Store sale ----+
+               |
+Website order -+--> Event ID check --> One stock count --> Outgoing queue
+                          |                                  |       |
+                     already seen                            v       v
+                          |                              Website  Marketplace
+                          v                                  |       |
+                       ignored                               +-------+
+                                                      retry after an outage
 ```
 
-The Laravel service (PHP 8.2 or later and Composer):
+## Security, accessibility, and scope
+
+| In this browser demo | Added by a production backend |
+| --- | --- |
+| The page simulates the Laravel service using the same API contract | A deployed service with a database and queue workers |
+| Stores, customers, and competitor prices are made up | Real connectors, tested with each store's software version |
+| Invoices are samples and are not valid for tax | Electronic tax submission and legal review |
+| No payment gateway is connected | Payments verified on the server, plus sign-in and secret storage |
+
+The connectors follow the Holoo, Sepidar, and Torob documentation and are tested with made-up responses. They have not been connected to real accounts, and there is no affiliation with these companies.
+
+## Local preview
+
+1. Download the repository and open `index.html` in a browser. No build step is required.
+2. To host it, publish the repository with GitHub Pages.
+
+To run the Laravel service (PHP 8.2 or later and Composer):
 
 ```bash
 cd backend
 composer run setup
 php artisan serve
-php artisan queue:work    # in a second terminal
-php artisan schedule:work # in a third terminal
+php artisan queue:work     # second terminal
+php artisan schedule:work  # third terminal
+php artisan test           # tests
 ```
 
-Tests:
-
-```bash
-cd backend && php artisan test
-cd frontend && npm run check && npm run test:browser
-```
-
-## What this demo does not include
-
-- A connection to real software. The drivers follow the Holoo and Sepidar documentation and are tested with made-up responses. For a real store, they must be tried with that store's version and license.
-- Multiple warehouses, partial returns, shipping costs, and a payment gateway.
-- Sending invoices to Iran's electronic tax system. Tax numbers follow the official format, but the invoices are samples and are not valid for tax purposes.
+For the front end, run `npm install` and `npm run dev` inside `frontend/`.
 
 ## Credits
 
 - Photos from Pixabay: [white sneakers](https://pixabay.com/photos/sneakers-shoes-fitness-feet-sport-5408669/) and [tan sneakers](https://pixabay.com/photos/sneakers-shoes-fashion-fitness-5408644/) by WebTechExperts, [navy](https://pixabay.com/photos/hipster-ecommerce-shop-fashion-958805/) by WebDonut, [brown](https://pixabay.com/photos/shoes-brown-leather-fashion-2434210/) by rydv151, and [olive](https://pixabay.com/photos/shoes-footwear-leather-fashion-9041399/) by Gifennse. The backgrounds were evened out, and the text on the shoes was blurred.
 - The [Vazirmatn](https://github.com/rastikerdar/vazirmatn) typeface is used under the [OFL](frontend/src/fonts/OFL.txt) license.
+
+## Related demos and contact
+
+[Meridian Wholesale](https://adelehshafi.github.io/meridian-wholesale/) covers B2B ordering. [Villa Booking](https://adelehshafi.github.io/villa-booking-demo/) covers booking conflicts, also with a Laravel back end.
+
+To discuss a similar project, see [github.com/Adelehshafi](https://github.com/Adelehshafi).
